@@ -24,6 +24,7 @@ const props = defineProps({
 
 const MIN_SCALE = 0.2
 const MAX_SCALE = 6
+const OVERSCROLL = 60
 const MAP_ASPECT = SILKSONG_MAP_WIDTH / SILKSONG_MAP_HEIGHT
 
 const stageRef = ref()
@@ -155,17 +156,13 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max)
 }
 
-function clampOffsets(slack = 0) {
+function clampOffsets() {
   const scaledWidth = stageSize.width * scale.value
   const scaledHeight = mapBaseHeight.value * scale.value
-  const smallerX = scaledWidth <= stageSize.width
-  const smallerY = scaledHeight <= stageSize.height
-  const minX = smallerX ? 0 : stageSize.width - scaledWidth - slack
-  const maxX = smallerX ? stageSize.width - scaledWidth : slack
-  const minY = smallerY ? 0 : stageSize.height - scaledHeight - slack
-  const maxY = smallerY ? stageSize.height - scaledHeight : slack
-  offset.x = clamp(offset.x, minX, maxX)
-  offset.y = clamp(offset.y, minY, maxY)
+  const freeX = stageSize.width - scaledWidth
+  const freeY = stageSize.height - scaledHeight
+  offset.x = clamp(offset.x, Math.min(0, freeX) - OVERSCROLL, Math.max(0, freeX) + OVERSCROLL)
+  offset.y = clamp(offset.y, Math.min(0, freeY) - OVERSCROLL, Math.max(0, freeY) + OVERSCROLL)
 }
 
 function zoomAt(factor, clientX, clientY) {
@@ -180,7 +177,7 @@ function zoomAt(factor, clientX, clientY) {
   scale.value = nextScale
   offset.x = px - contentX * nextScale
   offset.y = py - contentY * nextScale
-  clampOffsets(60)
+  clampOffsets()
 }
 
 function zoomBy(factor) {
@@ -269,10 +266,11 @@ function markerStyle(group) {
 function groupLabel(group) {
   if (group.items.length === 1) {
     const item = group.items[0]
-    return `${item.category.title}：${item.scene}，${item.status}`
+    const title = item.name || item.category.title
+    return `${title}：${item.scene}，${item.status}`
   }
   return `${group.items.length} 个未收集项目：${group.items
-    .map((item) => item.category.title)
+    .map((item) => item.name || item.category.title)
     .join('、')}`
 }
 
@@ -385,7 +383,7 @@ function statusClass(status) {
                   {{
                     selectedGroup.items.length > 1
                       ? `${selectedGroup.items.length} 个未收集项目`
-                      : selectedGroup.items[0].category.title
+                      : selectedGroup.items[0].name || selectedGroup.items[0].category.title
                   }}
                 </strong>
                 <span
@@ -410,7 +408,9 @@ function statusClass(status) {
             </div>
 
             <template v-if="selectedGroup.items.length === 1">
-              <p class="bubble-scene">{{ selectedGroup.items[0].scene }}</p>
+              <p class="bubble-scene">
+                {{ selectedGroup.items[0].description || selectedGroup.items[0].scene }}
+              </p>
             </template>
 
             <div v-else class="bubble-list">
@@ -420,12 +420,12 @@ function statusClass(status) {
                 </span>
                 <div class="bubble-item-body">
                   <div class="bubble-item-title">
-                    <strong>{{ item.category.title }}</strong>
+                    <strong>{{ item.name || item.category.title }}</strong>
                     <span class="bubble-status" :class="statusClass(item.status)">
                       {{ item.status }}
                     </span>
                   </div>
-                  <p class="bubble-scene">{{ item.scene }}</p>
+                  <p class="bubble-scene">{{ item.description || item.scene }}</p>
                 </div>
               </div>
             </div>

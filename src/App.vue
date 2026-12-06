@@ -100,11 +100,26 @@ function resetDrag() {
   draggingFile.value = false
 }
 
-function onDrop(event) {
-  if (!event.dataTransfer?.files?.length) return
+async function onDrop(event) {
+  const file = event.dataTransfer?.files?.[0]
+  if (!file) return
   event.preventDefault()
   resetDrag()
-  files.requestFile(event.dataTransfer.files[0])
+
+  let handle = null
+  const item = event.dataTransfer?.items?.[0]
+  if (item?.getAsFileSystemHandle) {
+    try {
+      const droppedHandle = await item.getAsFileSystemHandle()
+      if (droppedHandle?.kind === 'file') {
+        handle = droppedHandle
+      }
+    } catch (error) {
+      console.warn('[files] 拖入文件无法获取句柄，刷新后需要重新选择', error)
+    }
+  }
+
+  await files.importDroppedFile(file, handle)
 }
 </script>
 

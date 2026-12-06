@@ -200,9 +200,13 @@ function statusClass(status) {
               <span
                 class="status"
                 :class="statusClass(item.status)"
-                :title="`位置：${item.axis}`"
+                :title="item.axis ? `位置：${item.axis}` : ''"
               >【{{ item.status }}】</span>
-              <span class="scene">{{ item.scene }}</span>
+              <span class="scene">
+                <b v-if="item.name" class="item-name">{{ item.name }}</b>
+                <span v-if="item.name" class="item-location">{{ item.scene }}</span>
+                <template v-else>{{ item.scene }}</template>
+              </span>
             </li>
           </ol>
         </section>
@@ -532,5 +536,15 @@ function statusClass(status) {
 
 .scene {
   word-break: break-word;
+}
+
+.item-name {
+  margin-right: 6px;
+  color: #1f2d3d;
+}
+
+.item-location {
+  color: #7a828e;
+  font-size: 0.84rem;
 }
 </style>

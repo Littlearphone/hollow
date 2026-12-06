@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { useMessage } from 'naive-ui'
+import { NDropdown, useMessage } from 'naive-ui'
 import { useFileStore } from '@/stores/files.js'
 
 const emit = defineEmits(['open-legal'])
@@ -12,6 +12,12 @@ const name = computed(() => files.names[activeTool.value])
 const lastName = computed(() => files.handleNames[activeTool.value])
 const isLoaded = computed(() => files.loaded[activeTool.value])
 const isLoading = computed(() => files.loading[activeTool.value])
+const recentOptions = computed(() =>
+  files.recent[activeTool.value].map((item, index) => ({
+    label: item.name,
+    key: index,
+  })),
+)
 
 async function pick() {
   await files.pickFile(activeTool.value)
@@ -24,6 +30,16 @@ async function useLast() {
     result.reason === 'denied'
       ? '没有获得读取权限，请重新选择存档文件'
       : '没有找到上次的存档，请重新选择文件',
+  )
+}
+
+async function useRecent(key) {
+  const result = await files.openRecent(activeTool.value, key)
+  if (result.ok) return
+  message.warning(
+    result.reason === 'denied'
+      ? '没有获得读取权限，请重新选择存档文件'
+      : '没有找到这个历史文件，请重新选择',
   )
 }
 </script>
@@ -58,6 +74,17 @@ async function useLast() {
       >
         打开上次存档
       </button>
+      <n-dropdown
+        v-if="recentOptions.length"
+        trigger="click"
+        :options="recentOptions"
+        @select="useRecent"
+      >
+        <button type="button" class="recent-button">
+          最近文件
+          <span aria-hidden="true">▾</span>
+        </button>
+      </n-dropdown>
     </div>
 
     <button type="button" class="legal-link" @click="emit('open-legal')">
@@ -162,6 +189,30 @@ async function useLast() {
 
   &:hover {
     text-decoration: underline;
+  }
+}
+
+.recent-button {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  padding: 3px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #6b7280;
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: #f5f7fa;
+    color: royalblue;
+  }
+
+  span {
+    font-size: 0.62rem;
   }
 }
 

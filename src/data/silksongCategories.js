@@ -61,4 +61,20 @@ export const SILKSONG_CATEGORIES = [
     color: '#8e6bd1',
     soft: '#f5f1fd',
   },
+  {
+    key: 'skill',
+    type: 8,
+    title: '技能',
+    glyph: '技',
+    color: '#7c3aed',
+    soft: '#f3e8ff',
+  },
+  {
+    key: 'crest',
+    type: 9,
+    title: '纹章',
+    glyph: '纹',
+    color: '#0f766e',
+    soft: '#ccfbf1',
+  },
 ]

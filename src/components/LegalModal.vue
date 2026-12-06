@@ -78,6 +78,33 @@ defineEmits(['update:show'])
       </section>
 
       <section>
+        <h4>技能与纹章数据</h4>
+        <p>
+          存档字段与内部名称参考
+          <a
+            href="https://github.com/Br3zzly/silksong-completionist"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Br3zzly/silksong-completionist
+          </a>
+          （MIT License）。位置与效果参考
+          <a
+            href="https://mapgenie.io/hollow-knight-silksong/maps/pharloom"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Mapgenie
+          </a>
+          与
+          <a href="https://hkss.huijiwiki.com/" target="_blank" rel="noopener noreferrer">
+            空洞骑士 &amp; 丝之歌中文维基
+          </a>
+          ，按本项目的数据结构重新整理。
+        </p>
+      </section>
+
+      <section>
         <h4>文件与隐私</h4>
         <p>
           所有存档只在浏览器本地读取和写入，不会上传。使用 File System Access API

@@ -9,6 +9,8 @@
  */
 import { Decode } from './functions.js'
 import { COLLECTIBLE_TYPES, SILKSONG_COLLECTIBLES } from '../data/silksongCollectibles.js'
+import { SILKSONG_CRESTS } from '../data/silksongCrests.js'
+import { SILKSONG_SKILLS } from '../data/silksongSkills.js'
 
 export const SILKSONG_ACCEPT = '.json,.dat,.txt'
 
@@ -89,6 +91,8 @@ function createEmptyLists() {
     berry: [],
     flea: [],
     relic: [],
+    skill: [],
+    crest: [],
   }
 }
 
@@ -151,6 +155,20 @@ function analyzeSave(save) {
   const relics = playerData.Relics?.savedData ?? []
 
   const lists = createEmptyLists()
+  const tools = playerData.Tools?.savedData
+  const crests = playerData.ToolEquips?.savedData
+  let equipmentTotal = 0
+
+  if (Array.isArray(tools)) {
+    lists.skill = buildEquipmentList(SILKSONG_SKILLS, tools)
+    equipmentTotal += SILKSONG_SKILLS.length
+  }
+
+  if (Array.isArray(crests)) {
+    lists.crest = buildEquipmentList(SILKSONG_CRESTS, crests)
+    equipmentTotal += SILKSONG_CRESTS.length
+  }
+
   const quantities = {
     heart: 0,
     silk: 0,
@@ -219,8 +237,23 @@ function analyzeSave(save) {
   return {
     lists,
     quantities,
-    total: SILKSONG_COLLECTIBLES.length,
+    total: SILKSONG_COLLECTIBLES.length + equipmentTotal,
   }
+}
+
+function buildEquipmentList(definitions, savedData) {
+  return definitions.map((item) => {
+    const record = savedData.find((entry) => entry?.Name === item.internalName)
+    const obtained = record ? Boolean(record.Data?.IsUnlocked) : Boolean(item.defaultOwned)
+    return {
+      cId: item.cId,
+      name: item.name,
+      scene: item.scene,
+      description: item.description,
+      axis: item.axis,
+      status: obtained ? '已完成' : '未完成',
+    }
+  })
 }
 
 function isObtained(collectible, context) {
