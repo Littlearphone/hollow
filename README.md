@@ -1,6 +1,65 @@
 # Hollow
+
 ## https://littlearphone.github.io/hollow/
 
-在线存档编辑器，基于 [bloodorca](https://github.com/bloodorca/hollow) 的项目重写了UI。
+在线存档编辑器，基于 [bloodorca](https://github.com/bloodorca/hollow) 的项目重写了 UI。
 
-支持Switch和PC存档互转，支持直接编辑并保存本地存档（需要浏览器支持以及用户授权）。
+支持 Switch 和 PC 存档互转，支持直接编辑并保存本地存档（需要浏览器支持以及用户授权）。
+
+## 功能
+
+页面现在分为两个 Tab：
+
+1. **存档编辑**：原《空洞骑士》在线存档编辑器，支持编辑存档、PC / Switch 存档互转、本地保存与历史记录。
+2. **丝之歌收集品**：解析《空洞骑士：丝之歌》存档，检查面具碎片、丝轴碎片、忆境纪念盒、制造金属、苔莓、跳蚤旅团、古董等收集品的完成情况；解析后可在「列表 / 地图」之间切换，地图上会标出未收集点位，点击图钉可查看说明。
+3. **底部文件栏**：可以把存档拖入窗口或点击选择文件；浏览器支持 File System Access API 时会记住上次文件的句柄，下次可一键申请读写权限后直接打开。所有引用与版权声明集中在右下角的「声明与引用」弹窗中。
+
+## 引用与致谢
+
+### 空洞骑士存档编辑器
+
+基于 [bloodorca/hollow](https://github.com/bloodorca/hollow) 重写 UI，原项目地址：
+
+- https://github.com/bloodorca/hollow
+
+### 丝之歌收集品解析
+
+第二个 Tab 的收集品数据、判定方式与解析逻辑移植自 **rainincat/rainincat.github.io**：
+
+- 原项目地址：https://github.com/rainincat/rainincat.github.io
+- 在线站点：https://rainincat.github.io/
+- 作者：rainincat
+
+涉及的文件：
+
+- `src/data/silksongCollectibles.js`：收集品清单（场景、坐标、存档字段等）
+- `src/utils/silksong.js`：存档解析与收集品判定逻辑
+- `src/components/SilksongComponent.vue`：列表展示与「列表 / 地图」切换
+- `src/data/silksongCategories.js`：收集品分类元数据
+- `src/components/SilksongMap.vue`：真实地图底图、平移缩放、图钉与点位气泡
+- `src/data/silksongMap.js`：地图尺寸与收集品点位坐标
+- `src/assets/silksong-map.webp`：由游戏地图瓦片合成的真实地图底图
+
+原项目未声明开源许可证，本项目按要求保留原作者署名与原项目地址。如原作者对引用方式有异议，请联系移除相关内容。
+
+### 丝之歌地图数据
+
+「地图」视图的地图底图与收集品点位坐标来自 **betorzdev/pharloom-calculator**：
+
+- 原项目地址：https://github.com/betorzdev/pharloom-calculator
+- 许可证：MIT（Copyright (c) 2026 Albert / betorzdev）
+- 使用内容：游戏地图瓦片（合成底图）与收集品点位坐标
+- 地图底图为 `assets/map/pieces.webp` 按原项目 `PIECES` / `CELLS` 坐标合成后裁剪；《空洞骑士：丝之歌》及其地图、场景与名称版权归 Team Cherry 所有。
+
+## 开发
+
+```bash
+pnpm install
+pnpm dev
+```
+
+构建（输出到 `docs/`，用于 GitHub Pages）：
+
+```bash
+pnpm build
+```

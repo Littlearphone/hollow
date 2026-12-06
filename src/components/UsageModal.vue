@@ -1,0 +1,122 @@
+<script setup>
+import { NModal } from 'naive-ui'
+
+defineProps({
+  show: {
+    type: Boolean,
+    default: false,
+  },
+})
+
+defineEmits(['update:show'])
+</script>
+
+<template>
+  <n-modal
+    :show="show"
+    preset="card"
+    class="usage-modal"
+    title="使用说明与常见问题"
+    :bordered="false"
+    style="width: min(640px, calc(100vw - 32px))"
+    @update:show="$emit('update:show', $event)"
+  >
+    <div class="usage-body">
+      <section>
+        <h4>丝之歌存档路径</h4>
+        <p>
+          Steam（Windows）：
+          <code>%userprofile%/AppData/LocalLow/Team Cherry/Hollow Knight Silksong/{一串数字}/user1.dat</code>
+        </p>
+      </section>
+
+      <section>
+        <h4>【解析异常】</h4>
+        <p>先确认是否拖错文件（比如把前作的存档拖进来了）。</p>
+        <p>
+          只支持 user1~4.dat 文件，对应 1~4 号存档；其它如
+          <code>user1_1.0.28891.dat</code> 不是最新存档。
+        </p>
+        <p>
+          部分系统（如 Switch）的存档不加密，复制存档并把后缀改成 json 即可解析；
+          部分系统（如 XGP）的存档名称是乱码，复制一份并把名称改为 user1.dat 即可。
+        </p>
+      </section>
+
+      <section>
+        <h4>【疑似BUG】</h4>
+        <p>
+          表示可能是非正常流程获取（比如在小偷处购买），也可能是卡 bug 导致永久丢失。
+          如果面具或丝轴中出现【疑似BUG】，请先计算实际拥有数量，确认是否真的丢失。
+        </p>
+      </section>
+
+      <section>
+        <h4>【完成度】</h4>
+        <p>
+          与完成度直接相关的只有面具碎片（5%）和丝轴碎片（9%）。
+          其余完成度相关物品可直接使用小黑盒存档解析。
+        </p>
+        <p>
+          本工具只查游戏中不能直接定位的物品（面具、丝轴、纪念盒、金属、苔莓），
+          或定位比较麻烦的（跳蚤需花费念珠，古董需回钟心镇确认）。
+        </p>
+      </section>
+
+      <section>
+        <h4>地图点位</h4>
+        <p>
+          地图只显示未收集点位；同一位置有多个项目时会合并成带数字的图钉。
+          点击图钉可以查看折叠列表里的场景说明。个别商店/任务点缺少精确坐标时，
+          标在所在房间中心。
+        </p>
+      </section>
+
+      <section>
+        <h4>文件与隐私</h4>
+        <p>本页只读解析，不会修改或上传你的存档，文件只在浏览器本地读取。</p>
+      </section>
+    </div>
+  </n-modal>
+</template>
+
+<style scoped lang="scss">
+.usage-body {
+  max-height: min(70vh, 620px);
+  padding-right: 4px;
+  overflow-y: auto;
+  color: #4b5563;
+  font-size: 0.84rem;
+  line-height: 1.8;
+
+  section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #eef1f5;
+
+    &:first-child {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+  }
+
+  h4 {
+    margin: 0 0 4px;
+    color: #1f2d3d;
+    font-size: 0.9rem;
+  }
+
+  p {
+    margin: 0 0 6px;
+  }
+
+  code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #f0f2f5;
+    font-size: 0.78rem;
+    word-break: break-all;
+  }
+}
+</style>

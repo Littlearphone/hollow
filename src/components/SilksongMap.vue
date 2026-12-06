@@ -1,0 +1,1090 @@
+<script setup>
+/**
+ * 丝之歌真实地图
+ *
+ * 地图底图与点位数据来自：
+ * https://github.com/betorzdev/pharloom-calculator （MIT License）
+ * 底图由该项目的游戏地图瓦片合成；《丝之歌》及其地图版权归 Team Cherry 所有。
+ */
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import mapImage from '@/assets/silksong-map.webp'
+import { SILKSONG_CATEGORIES } from '@/data/silksongCategories.js'
+import {
+  SILKSONG_MAP_HEIGHT,
+  SILKSONG_MAP_POINTS,
+  SILKSONG_MAP_WIDTH,
+} from '@/data/silksongMap.js'
+
+const props = defineProps({
+  items: {
+    type: Array,
+    default: () => [],
+  },
+})
+
+const MIN_SCALE = 0.2
+const MAX_SCALE = 6
+const MAP_ASPECT = SILKSONG_MAP_WIDTH / SILKSONG_MAP_HEIGHT
+
+const stageRef = ref()
+const stageSize = reactive({ width: 0, height: 0 })
+const mapBaseHeight = computed(() => stageSize.width / MAP_ASPECT)
+const minScale = computed(() => {
+  if (!stageSize.height || !mapBaseHeight.value) return 1
+  const fitScale = Math.min(1, stageSize.height / mapBaseHeight.value)
+  return Math.max(MIN_SCALE, fitScale * 0.9)
+})
+const canZoomIn = computed(() => scale.value < MAX_SCALE - 0.001)
+const canZoomOut = computed(() => scale.value > minScale.value + 0.001)
+const scale = ref(1)
+const offset = reactive({ x: 0, y: 0 })
+const dragging = ref(false)
+const selectedKey = ref(null)
+const imageLoaded = ref(false)
+
+const activeKeys = ref(new Set(SILKSONG_CATEGORIES.map((category) => category.key)))
+
+const legendCategories = computed(() =>
+  SILKSONG_CATEGORIES.map((category) => ({
+    ...category,
+    count: props.items.filter((item) => item.category.key === category.key).length,
+  })).filter((category) => category.count > 0),
+)
+
+const visibleItems = computed(() =>
+  props.items.filter(
+    (item) => activeKeys.value.has(item.category.key) && SILKSONG_MAP_POINTS[item.cId],
+  ),
+)
+
+const markerGroups = computed(() => {
+  const groups = new Map()
+  for (const item of visibleItems.value) {
+    const point = SILKSONG_MAP_POINTS[item.cId]
+    const key = `${point[0].toFixed(1)},${point[1].toFixed(1)}`
+    if (!groups.has(key)) {
+      groups.set(key, { key, point, items: [] })
+    }
+    groups.get(key).items.push(item)
+  }
+  return [...groups.values()]
+})
+
+const selectedGroup = computed(
+  () => markerGroups.value.find((group) => group.key === selectedKey.value) || null,
+)
+
+const hiddenAll = computed(() => props.items.length > 0 && visibleItems.value.length === 0)
+const bugCount = computed(
+  () => props.items.filter((item) => item.status === '疑似BUG').length,
+)
+
+const canvasStyle = computed(() => ({
+  transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale.value})`,
+}))
+
+const selectedBelow = computed(() => {
+  if (!selectedGroup.value) return false
+  const point = selectedGroup.value.point
+  const y =
+    offset.y + (point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+  return y < stageSize.height / 2
+})
+
+const bubbleStyle = computed(() => {
+  if (!selectedGroup.value) return {}
+  const point = selectedGroup.value.point
+  const width = Math.min(286, Math.max(220, stageSize.width - 20))
+  const x =
+    offset.x + (point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value
+  const y =
+    offset.y + (point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+  const half = width / 2
+  const left = Math.min(
+    Math.max(x, half + 8),
+    Math.max(half + 8, stageSize.width - half - 8),
+  )
+  return {
+    left: `${left}px`,
+    top: `${y}px`,
+    width: `${width}px`,
+  }
+})
+
+watch(
+  () => props.items,
+  () => {
+    selectedKey.value = null
+    activeKeys.value = new Set(legendCategories.value.map((category) => category.key))
+  },
+)
+
+let resizeObserver
+let panState = null
+let pointerMoved = false
+
+onMounted(() => {
+  updateStageSize()
+  resizeObserver = new ResizeObserver(updateStageSize)
+  resizeObserver.observe(stageRef.value)
+  window.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  window.removeEventListener('keydown', onKeydown)
+})
+
+function updateStageSize() {
+  if (!stageRef.value) return
+  const rect = stageRef.value.getBoundingClientRect()
+  const firstMeasure = stageSize.width === 0
+  stageSize.width = rect.width
+  stageSize.height = rect.height
+  if (scale.value < minScale.value) {
+    scale.value = minScale.value
+  }
+  if (firstMeasure) {
+    resetView()
+  } else {
+    clampOffsets()
+  }
+}
+
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), max)
+}
+
+function clampOffsets(slack = 0) {
+  const scaledWidth = stageSize.width * scale.value
+  const scaledHeight = mapBaseHeight.value * scale.value
+  const smallerX = scaledWidth <= stageSize.width
+  const smallerY = scaledHeight <= stageSize.height
+  const minX = smallerX ? 0 : stageSize.width - scaledWidth - slack
+  const maxX = smallerX ? stageSize.width - scaledWidth : slack
+  const minY = smallerY ? 0 : stageSize.height - scaledHeight - slack
+  const maxY = smallerY ? stageSize.height - scaledHeight : slack
+  offset.x = clamp(offset.x, minX, maxX)
+  offset.y = clamp(offset.y, minY, maxY)
+}
+
+function zoomAt(factor, clientX, clientY) {
+  const rect = stageRef.value?.getBoundingClientRect()
+  if (!rect) return
+  const nextScale = clamp(scale.value * factor, minScale.value, MAX_SCALE)
+  if (Math.abs(nextScale - scale.value) < 0.001) return
+  const px = clientX - rect.left
+  const py = clientY - rect.top
+  const contentX = (px - offset.x) / scale.value
+  const contentY = (py - offset.y) / scale.value
+  scale.value = nextScale
+  offset.x = px - contentX * nextScale
+  offset.y = py - contentY * nextScale
+  clampOffsets(60)
+}
+
+function zoomBy(factor) {
+  const rect = stageRef.value?.getBoundingClientRect()
+  if (!rect) return
+  zoomAt(factor, rect.left + rect.width / 2, rect.top + rect.height / 2)
+}
+
+function resetView() {
+  scale.value = 1
+  offset.x = 0
+  offset.y = 0
+  clampOffsets()
+}
+
+function onWheel(event) {
+  zoomAt(event.deltaY < 0 ? 1.2 : 1 / 1.2, event.clientX, event.clientY)
+}
+
+function onDoubleClick(event) {
+  if (event.target.closest('.map-controls, .map-marker, .map-bubble, .map-empty')) return
+  zoomAt(1.6, event.clientX, event.clientY)
+}
+
+function onPointerDown(event) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  if (event.target.closest('.map-marker, .map-bubble, .map-empty')) return
+  panState = {
+    pointerId: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    offsetX: offset.x,
+    offsetY: offset.y,
+  }
+  pointerMoved = false
+  dragging.value = true
+  stageRef.value?.setPointerCapture(event.pointerId)
+}
+
+function onPointerMove(event) {
+  if (!panState) return
+  const dx = event.clientX - panState.x
+  const dy = event.clientY - panState.y
+  if (Math.abs(dx) + Math.abs(dy) > 4) pointerMoved = true
+  offset.x = panState.offsetX + dx
+  offset.y = panState.offsetY + dy
+  clampOffsets()
+}
+
+function onPointerUp() {
+  if (!panState) return
+  try {
+    stageRef.value?.releasePointerCapture(panState.pointerId)
+  } catch {
+    // 指针捕获可能已被浏览器释放
+  }
+  panState = null
+  dragging.value = false
+}
+
+function onStageClick() {
+  if (pointerMoved) {
+    pointerMoved = false
+    return
+  }
+  closeBubble()
+}
+
+function onKeydown(event) {
+  if (event.key === 'Escape') closeBubble()
+}
+
+function markerStyle(group) {
+  if (stageSize.width === 0) return { display: 'none' }
+  const x =
+    offset.x + (group.point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value
+  const y =
+    offset.y + (group.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+  return {
+    left: `${x}px`,
+    top: `${y}px`,
+    background: group.items[0].category.color,
+  }
+}
+
+function groupLabel(group) {
+  if (group.items.length === 1) {
+    const item = group.items[0]
+    return `${item.category.title}：${item.scene}，${item.status}`
+  }
+  return `${group.items.length} 个未收集项目：${group.items
+    .map((item) => item.category.title)
+    .join('、')}`
+}
+
+function selectGroup(group) {
+  selectedKey.value = group.key
+}
+
+function closeBubble() {
+  selectedKey.value = null
+}
+
+function toggleCategory(key) {
+  const next = new Set(activeKeys.value)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  activeKeys.value = next
+  if (
+    selectedKey.value &&
+    !markerGroups.value.some((group) => group.key === selectedKey.value)
+  ) {
+    selectedKey.value = null
+  }
+}
+
+function showAll() {
+  activeKeys.value = new Set(legendCategories.value.map((category) => category.key))
+}
+
+function hideAll() {
+  activeKeys.value = new Set()
+  selectedKey.value = null
+}
+
+function statusClass(status) {
+  if (status === '疑似BUG') return 'is-bug'
+  if (status === '已完成') return 'is-done'
+  return 'is-missing'
+}
+</script>
+
+<template>
+  <section class="map-panel">
+    <div class="map-layout">
+      <div class="map-main">
+        <div
+          ref="stageRef"
+          class="map-stage"
+          :class="{ 'is-dragging': dragging }"
+          @pointerdown="onPointerDown"
+          @pointermove="onPointerMove"
+          @pointerup="onPointerUp"
+          @pointercancel="onPointerUp"
+          @wheel.prevent="onWheel"
+          @dblclick="onDoubleClick"
+          @click="onStageClick"
+        >
+          <div class="map-canvas" :style="canvasStyle">
+            <img
+              :src="mapImage"
+              class="map-image"
+              alt="丝之歌地图"
+              draggable="false"
+              @load="imageLoaded = true"
+            />
+          </div>
+
+          <div v-if="!imageLoaded" class="map-loading">地图加载中…</div>
+
+          <button
+            v-for="group in markerGroups"
+            :key="group.key"
+            type="button"
+            class="map-marker"
+            :class="{
+              'is-bug': group.items.some((item) => item.status === '疑似BUG'),
+              'is-active': selectedKey === group.key,
+              'is-group': group.items.length > 1,
+            }"
+            :style="markerStyle(group)"
+            :aria-label="groupLabel(group)"
+            :title="groupLabel(group)"
+            @pointerdown.stop
+            @click.stop="selectGroup(group)"
+          >
+            <span class="marker-pin">{{ group.items[0].category.glyph }}</span>
+            <span v-if="group.items.length > 1" class="marker-count">{{ group.items.length }}</span>
+          </button>
+
+          <div
+            v-if="selectedGroup"
+            class="map-bubble"
+            :class="{ 'is-below': selectedBelow }"
+            :style="bubbleStyle"
+            @pointerdown.stop
+            @click.stop
+          >
+            <div class="bubble-head">
+              <span
+                class="bubble-glyph"
+                :style="{ background: selectedGroup.items[0].category.color }"
+              >
+                {{
+                  selectedGroup.items.length > 1
+                    ? selectedGroup.items.length
+                    : selectedGroup.items[0].category.glyph
+                }}
+              </span>
+              <div class="bubble-title">
+                <strong>
+                  {{
+                    selectedGroup.items.length > 1
+                      ? `${selectedGroup.items.length} 个未收集项目`
+                      : selectedGroup.items[0].category.title
+                  }}
+                </strong>
+                <span
+                  v-if="selectedGroup.items.length === 1"
+                  class="bubble-status"
+                  :class="statusClass(selectedGroup.items[0].status)"
+                >
+                  {{ selectedGroup.items[0].status }}
+                </span>
+              </div>
+              <button type="button" class="bubble-close" aria-label="关闭" @click="closeBubble">
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path
+                    d="M3.2 3.2 12.8 12.8M12.8 3.2 3.2 12.8"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <template v-if="selectedGroup.items.length === 1">
+              <p class="bubble-scene">{{ selectedGroup.items[0].scene }}</p>
+            </template>
+
+            <div v-else class="bubble-list">
+              <div v-for="item in selectedGroup.items" :key="item.cId" class="bubble-item">
+                <span class="bubble-glyph is-small" :style="{ background: item.category.color }">
+                  {{ item.category.glyph }}
+                </span>
+                <div class="bubble-item-body">
+                  <div class="bubble-item-title">
+                    <strong>{{ item.category.title }}</strong>
+                    <span class="bubble-status" :class="statusClass(item.status)">
+                      {{ item.status }}
+                    </span>
+                  </div>
+                  <p class="bubble-scene">{{ item.scene }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="items.length === 0" class="map-empty">
+            <span class="empty-check">✓</span>
+            <strong>全部完成</strong>
+            <p>当前存档没有需要在地图上寻找的收集品。</p>
+          </div>
+          <div v-else-if="hiddenAll" class="map-empty is-hint">
+            <strong>图上暂时没有点位</strong>
+            <p>你隐藏了所有类别，点击图例重新显示。</p>
+          </div>
+
+          <div class="map-hint">拖拽平移 · 滚轮 / 双击缩放</div>
+
+          <div class="map-controls" @pointerdown.stop @click.stop @dblclick.stop>
+            <button type="button" class="map-action" title="放大" aria-label="放大" :disabled="!canZoomIn" @click="zoomBy(1.3)">
+              ＋
+            </button>
+            <button type="button" class="map-action" title="缩小" aria-label="缩小" :disabled="!canZoomOut" @click="zoomBy(1 / 1.3)">
+              －
+            </button>
+            <button type="button" class="map-action map-action--reset" @click="resetView">复位</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="map-side">
+        <div class="map-side-head">
+          <strong>未收集 <b>{{ items.length }}</b></strong>
+          <span v-if="bugCount">{{ bugCount }} 个疑似BUG</span>
+          <span>点击图钉查看说明</span>
+        </div>
+
+        <div v-if="legendCategories.length" class="map-side-list">
+          <button
+            v-for="category in legendCategories"
+            :key="category.key"
+            type="button"
+            class="legend-chip"
+            :class="{ 'is-off': !activeKeys.has(category.key) }"
+            :aria-pressed="activeKeys.has(category.key)"
+            @click="toggleCategory(category.key)"
+          >
+            <span class="legend-dot" :style="{ background: category.color }">
+              {{ category.glyph }}
+            </span>
+            <span class="legend-title">{{ category.title }}</span>
+            <b>{{ category.count }}</b>
+          </button>
+          <div class="legend-controls">
+            <button type="button" class="legend-action" @click="showAll">全部显示</button>
+            <button type="button" class="legend-action" @click="hideAll">全部隐藏</button>
+          </div>
+        </div>
+
+        <p class="map-side-note">
+          图钉为未收集点位，黄边为「疑似BUG」；个别商店/任务点缺少精确坐标，标在所在房间中心。
+        </p>
+      </aside>
+    </div>
+  </section>
+</template>
+
+<style scoped lang="scss">
+.map-panel {
+  margin-top: 6px;
+  min-height: 0;
+}
+
+.map-layout {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.map-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.map-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 176px;
+  padding-top: 2px;
+  box-sizing: border-box;
+}
+
+.map-side-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 2px 2px;
+
+  strong {
+    color: #1f2d3d;
+    font-size: 0.9rem;
+
+    b {
+      color: royalblue;
+    }
+  }
+
+  span {
+    color: #8a94a6;
+    font-size: 0.72rem;
+  }
+}
+
+.map-side-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-side-note {
+  margin: 4px 2px 0;
+  color: #8a94a6;
+  font-size: 0.7rem;
+  line-height: 1.6;
+}
+
+.map-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 9;
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgb(10 16 26 / 55%);
+  backdrop-filter: blur(8px);
+}
+
+.map-action {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #d7dbe2;
+  border-radius: 9px;
+  background: #fff;
+  color: #4b5563;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    border-color: royalblue;
+    background: #f5f8ff;
+    color: royalblue;
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:disabled:hover {
+    border-color: #d7dbe2;
+    background: #fff;
+    color: #4b5563;
+  }
+
+  &--reset {
+    font-size: 0.8rem;
+  }
+}
+
+.map-stage {
+  position: relative;
+  width: 100%;
+  height: min(calc(100vh - 200px), calc((100vw - 232px) * 0.715));
+  height: min(calc(100dvh - 200px), calc((100vw - 232px) * 0.715));
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 45%, #1a2636 0%, #0b111b 58%, #070a10 100%);
+  box-shadow:
+    inset 0 0 70px rgb(0 0 0 / 55%),
+    0 10px 30px rgb(17 24 39 / 16%);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &.is-dragging {
+    cursor: grabbing;
+  }
+}
+
+.map-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 2562 / 1832;
+  transform-origin: 0 0;
+  will-change: transform;
+
+  .map-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+    user-select: none;
+    filter: brightness(1.3) saturate(1.12);
+  }
+}
+
+.map-marker {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 90%);
+  border-radius: 50%;
+  color: #fff;
+  font: 700 12px/1 "Microsoft YaHei UI", sans-serif;
+  place-items: center;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 3px 10px rgb(0 0 0 / 50%),
+    0 0 0 1px rgb(0 0 0 / 25%);
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease,
+    filter 0.15s ease;
+
+  &:hover {
+    z-index: 7;
+    filter: brightness(1.08);
+    box-shadow:
+      0 0 0 5px rgb(255 255 255 / 18%),
+      0 4px 14px rgb(0 0 0 / 55%);
+  }
+
+  &:focus-visible {
+    z-index: 7;
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  &.is-active {
+    z-index: 8;
+    box-shadow:
+      0 0 0 6px rgb(255 255 255 / 22%),
+      0 4px 14px rgb(0 0 0 / 60%);
+  }
+
+  &.is-bug {
+    border-color: #ffd43b;
+    box-shadow:
+      0 0 0 3px rgb(245 159 0 / 35%),
+      0 3px 10px rgb(0 0 0 / 50%);
+  }
+}
+
+.marker-pin {
+  pointer-events: none;
+}
+
+.marker-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border: 1px solid rgb(0 0 0 / 25%);
+  border-radius: 999px;
+  background: #fff;
+  color: #1f2d3d;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  place-items: center;
+  pointer-events: none;
+}
+
+.map-bubble {
+  position: absolute;
+  z-index: 20;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 12px;
+  background: rgb(16 22 32 / 96%);
+  color: #e8eef7;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 45%);
+  transform: translate(-50%, calc(-100% - 16px));
+  backdrop-filter: blur(10px);
+
+  &::after {
+    position: absolute;
+    bottom: -7px;
+    left: 50%;
+    border: 7px solid transparent;
+    border-top-color: rgb(16 22 32 / 96%);
+    border-bottom: 0;
+    content: "";
+    transform: translateX(-50%);
+  }
+
+  &.is-below {
+    transform: translate(-50%, 16px);
+
+    &::after {
+      top: -7px;
+      bottom: auto;
+      border-top: 0;
+      border-bottom: 7px solid rgb(16 22 32 / 96%);
+    }
+  }
+}
+
+.bubble-head {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+
+.bubble-glyph {
+  display: grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  place-items: center;
+
+  &.is-small {
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    font-size: 10px;
+  }
+}
+
+.bubble-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    color: #fff;
+    font-size: 0.9rem;
+  }
+}
+
+.bubble-status {
+  font-size: 0.74rem;
+
+  &.is-done {
+    color: #69db7c;
+  }
+
+  &.is-missing {
+    color: #ff8787;
+  }
+
+  &.is-bug {
+    color: #ffd43b;
+  }
+}
+
+.bubble-close {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #aab6c8;
+  line-height: 1;
+  cursor: pointer;
+  place-items: center;
+
+  &:hover {
+    background: rgb(255 255 255 / 10%);
+    color: #fff;
+  }
+}
+
+.bubble-scene {
+  margin: 9px 0 0;
+  color: #dce6f5;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.bubble-list {
+  margin-top: 8px;
+}
+
+.bubble-item {
+  display: flex;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid rgb(255 255 255 / 10%);
+
+  &:first-child {
+    padding-top: 4px;
+    border-top: none;
+  }
+
+  &:last-child {
+    padding-bottom: 2px;
+  }
+}
+
+.bubble-item-body {
+  min-width: 0;
+
+  .bubble-scene {
+    margin-top: 3px;
+    font-size: 0.8rem;
+  }
+}
+
+.bubble-item-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  align-items: center;
+
+  strong {
+    color: #fff;
+    font-size: 0.82rem;
+  }
+
+  .bubble-status {
+    font-size: 0.7rem;
+  }
+}
+
+.map-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 20px;
+  background: radial-gradient(circle at center, rgb(9 13 20 / 55%), transparent 70%);
+  color: #e8eef7;
+  text-align: center;
+  pointer-events: none;
+
+  .empty-check {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 4px;
+    border: 1px solid rgb(105 219 124 / 40%);
+    border-radius: 50%;
+    background: rgb(103 194 58 / 15%);
+    color: #69db7c;
+    font-size: 1.5rem;
+    place-items: center;
+  }
+
+  strong {
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: #aab6c8;
+    font-size: 0.82rem;
+  }
+
+  &.is-hint strong {
+    font-size: 0.95rem;
+  }
+}
+
+.map-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  color: rgb(255 255 255 / 42%);
+  font-size: 0.7rem;
+  pointer-events: none;
+}
+
+.map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  color: rgb(220 230 245 / 65%);
+  font-size: 0.82rem;
+  place-items: center;
+  pointer-events: none;
+}
+
+.legend-chip {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 9px 6px 6px;
+  border: 1px solid #e2e6ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #4b5563;
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    opacity 0.15s ease;
+
+  &:hover {
+    border-color: #c9d3e3;
+    background: #f8fafc;
+  }
+
+  &.is-off {
+    opacity: 0.45;
+    filter: grayscale(0.7);
+  }
+
+  b {
+    margin-left: auto;
+    color: #8a94a6;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+}
+
+.legend-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-dot {
+  display: grid;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  place-items: center;
+}
+
+.legend-action {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #e2e6ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #5b6472;
+  font: inherit;
+  font-size: 0.76rem;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    border-color: #c9d3e3;
+    background: #f8fafc;
+    color: royalblue;
+  }
+}
+
+.legend-controls {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+@media (max-width: 700px) {
+  .map-stage {
+    border-radius: 10px;
+  }
+
+  .map-marker {
+    width: 22px;
+    height: 22px;
+    border-width: 1.5px;
+    font-size: 10px;
+  }
+
+  .map-layout {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .map-main {
+    width: 100%;
+  }
+
+  .map-stage {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 2562 / 1832;
+  }
+
+  .map-side {
+    width: 100%;
+    padding-top: 0;
+  }
+
+  .map-side-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .legend-chip {
+    width: auto;
+  }
+
+  .legend-title {
+    flex: none;
+  }
+
+  .legend-controls {
+    flex-basis: 100%;
+    margin-top: 2px;
+  }
+
+  .map-side-note {
+    margin-top: 0;
+  }
+}
+</style>

@@ -1,12 +1,7 @@
 <script setup>
-import { NAlert, NStep, NSteps } from 'naive-ui'
+import { NStep, NSteps } from 'naive-ui'
 </script>
 <template>
-  <n-alert class="source-refs">
-    这是工具原始
-    <a href="https://github.com/bloodorca/hollow" target="_blank">代码仓库</a>
-    ，本项目有做修改。开始使用前先确保完整阅读以下说明。
-  </n-alert>
   <p class="description">
     该在线工具可用于修改【空洞骑士】游戏的存档文件，
     也可用于对 PC 存档和 Switch 存档进行互转。
@@ -17,8 +12,8 @@ import { NAlert, NStep, NSteps } from 'naive-ui'
     <n-step title="首先备份你原来的存档 (尽量不要备份到存档原来的目录中)"/>
     <n-step>
       <template #title>
-        拖拽你想修改的存档到【编辑】窗口中
-        <p>或者在【编辑】窗口中选择本地存档</p>
+        把存档拖入窗口，或点击底部的文件提示选择存档
+        <p>也可以在【编辑】窗口点击「选择存档」</p>
         <p>或者在【历史】窗口中选择上次的存档</p>
       </template>
     </n-step>

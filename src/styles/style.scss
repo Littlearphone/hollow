@@ -16,20 +16,6 @@ html, body, #app {
   list-style-type: square;
 }
 
-.source-refs {
-  font-size: smaller;
-  color: #666;
-}
-
-#file-input {
-  position: fixed;
-  opacity: 0;
-  height: 0;
-  width: 0;
-  left: 0;
-  top: 0;
-}
-
 #editor-wrapper {
   width: 100%;
   margin-top: 15px;
@@ -62,15 +48,6 @@ html, body, #app {
     justify-self: right;
     grid-area: d;
   }
-}
-
-.dragging-modal {
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  position: fixed;
-  background-color: rgba(0, 0, 0, 0.219);
 }
 
 .select-save-wrapper {

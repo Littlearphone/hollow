@@ -1,128 +1,104 @@
 <script setup>
-import { Decode, DownloadData, Hash } from '@/utils/functions.js'
+import { ref, watch } from 'vue'
 import { NButton, NInput, NSelect, useMessage } from 'naive-ui'
+import { useFileStore } from '@/stores/files.js'
 import { useStateStore } from '@/stores/state.js'
-import WindowDrag from '@/utils/windowDrag.js'
-import { ref } from 'vue'
+import { Decode, DownloadData, Hash } from '@/utils/functions.js'
 
-const dragging = ref()
-const fileInputRef = ref()
 const message = useMessage()
 const switchMode = ref('')
 const stateStore = useStateStore()
-const windowDrag = new WindowDrag()
+const files = useFileStore()
 
-windowDrag.onDrop = function (e) {
-  handleFileChange(e.dataTransfer.files)
-}
-windowDrag.onDragEnter = function () {
-  dragging.value = true
-}
-windowDrag.onDragLeave = function () {
-  dragging.value = false
-}
+watch(
+  () => files.request?.id,
+  () => {
+    const request = files.request
+    if (!request || request.tool !== 'editor') return
+    loadFile(request)
+  },
+  { immediate: true },
+)
 
-function handleFileChange(files) {
-  if (files.length === 0) {
-    return message.error('至少需要选择一个存档文件进行编辑')
+async function loadFile(request) {
+  const file = request.file
+  try {
+    const decrypted = switchMode.value
+      ? await file.text()
+      : Decode(new Uint8Array(await file.arrayBuffer()))
+    const jsonString = JSON.stringify(JSON.parse(decrypted), undefined, 2)
+    const hash = Hash(jsonString)
+    stateStore.history.removeFromHistory(hash)
+    stateStore.history.addToHistory(jsonString, file.name, hash)
+    stateStore.history.syncToLocalStorage()
+    stateStore.setHandle(request.writable && request.handle ? request.handle : null)
+    stateStore.loadGameFile({ jsonString, name: file.name })
+    files.markLoaded('editor', file.name)
+  } catch (error) {
+    files.markFailed('editor')
+    message.error('无法解析该存档，请确认文件类型是否正确。')
+    console.warn(error)
   }
-  if (files.length > 1) {
-    return message.warning('选择的存档文件大于一个，将只会解析第一个存档文件')
-  }
-  const file = files[0]
-  const reader = new FileReader()
-
-  if (switchMode.value) {
-    reader.readAsText(file)
-  } else {
-    reader.readAsArrayBuffer(file)
-  }
-
-  reader.addEventListener('load', () => {
-    const result = reader.result
-    try {
-      let decrypted = ''
-      if (switchMode.value) {
-        decrypted = result
-      } else {
-        decrypted = Decode(new Uint8Array(result))
-      }
-      const jsonString = JSON.stringify(JSON.parse(decrypted), undefined, 2)
-      const hash = Hash(jsonString)
-      stateStore.history.removeFromHistory(hash)
-      stateStore.history.addToHistory(jsonString, file.name, hash)
-      stateStore.history.syncToLocalStorage()
-      stateStore.loadGameFile({ jsonString, name: file.name })
-    } catch (err) {
-      message.error('The file could not decrypted.')
-      console.warn(err)
-    }
-  })
 }
 
-// fileHandle is an instance of FileSystemFileHandle..
 async function writeFile(contents) {
-  // Create a FileSystemWritableFileStream to write to.
   const writable = await stateStore.handle.createWritable()
-  // Write the contents of the file to the stream.
   await writable.write(contents)
-  // Close the file and write the contents to disk.
   await writable.close()
 }
 
-function handleSaveFile() {
-  writeFile(stateStore.generateSave(switchMode.value))
-}
-
-async function handleFileClick() {
-  if (stateStore.fsApi) {
-    try {
-      const [fileHandle] = await self.showOpenFilePicker()
-      handleFileChange([await fileHandle.getFile()])
-      stateStore.setHandle(fileHandle)
-    } catch (e) {
-      console.error(e)
-    }
-  } else {
-    fileInputRef.value.click()
+async function handleSaveFile() {
+  try {
+    await writeFile(stateStore.generateSave(switchMode.value))
+    message.success('存档已保存')
+  } catch (error) {
+    message.error('保存存档失败，请重新授权文件写入权限。')
+    console.warn(error)
   }
 }
 
-function handleChange(e) {
-  console.log(e)
-  return handleFileChange(fileInputRef.value.files)
+function handleFileClick() {
+  files.pickFile('editor')
 }
 
-function downloadSwitchSave(e) {
+function downloadSwitchSave() {
   DownloadData(stateStore.generateSave(), stateStore.gameFileName)
 }
 
-function downloadSteamSave(e) {
+function downloadSteamSave() {
   DownloadData(stateStore.generateSave('Switch'), stateStore.gameFileName)
 }
 
 const options = [
   {
     label: 'Steam存档',
-    value: ''
+    value: '',
   },
   {
     label: 'Switch存档',
-    value: 'Switch'
+    value: 'Switch',
   },
 ]
+
 window.$message = useMessage()
 </script>
+
 <template>
-  <div class="dragging-modal" v-if="dragging"></div>
   <div class="select-save-wrapper">
-    <n-select v-model:value="switchMode" :options="options"/>
-    <n-button id="file-button" @click="handleFileClick">选择存档</n-button>
-    <n-button type="primary" id="save-button" @click="handleSaveFile" v-if="stateStore.fsApi && stateStore.handle">
+    <n-select v-model:value="switchMode" :options="options" />
+    <n-button v-if="!stateStore.editing" id="file-button" @click="handleFileClick">
+      选择存档
+    </n-button>
+    <n-button
+      v-if="stateStore.fsApi && stateStore.handle"
+      type="primary"
+      id="save-button"
+      @click="handleSaveFile"
+    >
       保存存档
     </n-button>
   </div>
-  <input @change="handleChange" id="file-input" ref="fileInputRef" type="file"/>
+
   <div id="editor-wrapper" v-if="stateStore.editing">
     <span id="editor-name">{{ stateStore.gameFileName }}</span>
     <n-input
@@ -139,6 +115,7 @@ window.$message = useMessage()
     </div>
   </div>
 </template>
+
 <style scoped lang="scss">
 #editor-wrapper {
   height: calc(100% - 50px);
@@ -149,10 +126,10 @@ window.$message = useMessage()
 }
 
 .n-empty {
-  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  height: 100%;
 
   ::v-deep(.n-empty__extra) {
     display: flex;
