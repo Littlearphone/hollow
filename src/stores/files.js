@@ -35,6 +35,8 @@ export const useFileStore = defineStore('files', () => {
   const names = reactive({ editor: '', silksong: '' })
   const handleNames = reactive({ editor: '', silksong: '' })
   const recent = reactive({ editor: [], silksong: [] })
+  const writable = reactive({ editor: false, silksong: false })
+  const hasHandle = reactive({ editor: false, silksong: false })
   const supportsFs = typeof window !== 'undefined' && 'showOpenFilePicker' in window
 
   // FileSystemFileHandle 不放进 Vue 的响应式代理里
@@ -53,6 +55,8 @@ export const useFileStore = defineStore('files', () => {
     names[tool] = file.name
     loaded[tool] = false
     loading[tool] = true
+    writable[tool] = Boolean(options.writable)
+    hasHandle[tool] = Boolean(options.handle)
     request.value = {
       id: ++sequence,
       tool,
@@ -157,7 +161,7 @@ export const useFileStore = defineStore('files', () => {
     const file = await handle.getFile()
     await rememberHandle(tool, handle, file.name || name)
     requestFile(file, tool, { handle, writable: permission.writable })
-    return { ok: true }
+    return { ok: true, writable: permission.writable }
   }
 
   async function pickFile(tool = activeTool.value) {
@@ -241,6 +245,8 @@ export const useFileStore = defineStore('files', () => {
     names,
     handleNames,
     recent,
+    writable,
+    hasHandle,
     supportsFs,
     setActiveTool,
     requestFile,

@@ -12,6 +12,13 @@ const name = computed(() => files.names[activeTool.value])
 const lastName = computed(() => files.handleNames[activeTool.value])
 const isLoaded = computed(() => files.loaded[activeTool.value])
 const isLoading = computed(() => files.loading[activeTool.value])
+const needsWritePermission = computed(
+  () =>
+    activeTool.value === 'editor' &&
+    isLoaded.value &&
+    files.hasHandle.editor &&
+    !files.writable.editor,
+)
 const recentOptions = computed(() =>
   files.recent[activeTool.value].map((item, index) => ({
     label: item.name,
@@ -25,7 +32,12 @@ async function pick() {
 
 async function useLast() {
   const result = await files.openLast(activeTool.value)
-  if (result.ok) return
+  if (result.ok) {
+    if (activeTool.value === 'editor' && !result.writable) {
+      message.warning('已打开存档，但没有获得写入权限')
+    }
+    return
+  }
   message.warning(
     result.reason === 'denied'
       ? '没有获得读取权限，请重新选择存档文件'
@@ -35,7 +47,12 @@ async function useLast() {
 
 async function useRecent(key) {
   const result = await files.openRecent(activeTool.value, key)
-  if (result.ok) return
+  if (result.ok) {
+    if (activeTool.value === 'editor' && !result.writable) {
+      message.warning('已打开存档，但没有获得写入权限')
+    }
+    return
+  }
   message.warning(
     result.reason === 'denied'
       ? '没有获得读取权限，请重新选择存档文件'
@@ -65,6 +82,14 @@ async function useRecent(key) {
           <small v-if="!isLoaded && !isLoading && lastName">上次：{{ lastName }}</small>
           <small v-else-if="!isLoaded && !isLoading">支持 .dat / .json / .txt，只在本地读取</small>
         </span>
+      </button>
+      <button
+        v-if="needsWritePermission"
+        type="button"
+        class="last-button"
+        @click="useLast"
+      >
+        授权写入
       </button>
       <button
         v-if="!isLoaded && !isLoading && lastName"
