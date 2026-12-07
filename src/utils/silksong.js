@@ -9,6 +9,7 @@
  */
 import { Decode } from './functions.js'
 import { COLLECTIBLE_TYPES, SILKSONG_COLLECTIBLES } from '../data/silksongCollectibles.js'
+import { SILKSONG_ABILITIES } from '../data/silksongAbilities.js'
 import { SILKSONG_CRESTS } from '../data/silksongCrests.js'
 import { SILKSONG_SKILLS } from '../data/silksongSkills.js'
 
@@ -92,6 +93,7 @@ function createEmptyLists() {
     flea: [],
     relic: [],
     skill: [],
+    ability: [],
     crest: [],
   }
 }
@@ -164,6 +166,9 @@ function analyzeSave(save) {
     equipmentTotal += SILKSONG_SKILLS.length
   }
 
+  lists.ability = buildAbilityList(SILKSONG_ABILITIES, playerData)
+  equipmentTotal += SILKSONG_ABILITIES.length
+
   if (Array.isArray(crests)) {
     lists.crest = buildEquipmentList(SILKSONG_CRESTS, crests)
     equipmentTotal += SILKSONG_CRESTS.length
@@ -227,6 +232,8 @@ function analyzeSave(save) {
     if (listKey) {
       lists[listKey].push({
         cId: collectible.cId,
+        act: collectible.act,
+        mapUnavailable: collectible.mapUnavailable,
         scene,
         axis: collectible.axis,
         status,
@@ -247,6 +254,8 @@ function buildEquipmentList(definitions, savedData) {
     const obtained = record ? Boolean(record.Data?.IsUnlocked) : Boolean(item.defaultOwned)
     return {
       cId: item.cId,
+      act: item.act,
+      mapUnavailable: item.mapUnavailable,
       name: item.name,
       scene: item.scene,
       description: item.description,
@@ -254,6 +263,19 @@ function buildEquipmentList(definitions, savedData) {
       status: obtained ? '已完成' : '未完成',
     }
   })
+}
+
+function buildAbilityList(definitions, playerData) {
+  return definitions.map((item) => ({
+    cId: item.cId,
+    act: item.act,
+    mapUnavailable: item.mapUnavailable,
+    name: item.name,
+    scene: item.scene,
+    description: item.description,
+    axis: item.axis,
+    status: playerData?.[item.flag] ? '已完成' : '未完成',
+  }))
 }
 
 function isObtained(collectible, context) {

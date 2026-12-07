@@ -580,6 +580,7 @@ export const SILKSONG_COLLECTIBLES = [
   },
   {
     cId: 61,
+    act: 3,
     type: 3,
     scene: '第三幕远野右上方_女王门口右侧',
     ev: 0,
@@ -589,6 +590,7 @@ export const SILKSONG_COLLECTIBLES = [
   },
   {
     cId: 62,
+    act: 3,
     type: 0,
     scene: '第三幕飞毛腿赛跑',
     ev: 2,
@@ -598,6 +600,7 @@ export const SILKSONG_COLLECTIBLES = [
   },
   {
     cId: 63,
+    act: 3,
     type: 3,
     scene: '第三幕钟心镇上冲',
     ev: 0,
@@ -607,6 +610,7 @@ export const SILKSONG_COLLECTIBLES = [
   },
   {
     cId: 64,
+    act: 3,
     type: 0,
     scene: '第三幕雪山洞窟',
     ev: 0,
@@ -616,6 +620,7 @@ export const SILKSONG_COLLECTIBLES = [
   },
   {
     cId: 65,
+    act: 3,
     type: 0,
     scene: '第三幕暗蚀之心任务',
     ev: 2,
@@ -625,6 +630,7 @@ export const SILKSONG_COLLECTIBLES = [
   },
   {
     cId: 66,
+    act: 3,
     type: 0,
     scene: '第三幕隐秘猎手任务',
     ev: 2,
@@ -1057,6 +1063,7 @@ export const SILKSONG_COLLECTIBLES = [
   },
   {
     cId: 114,
+    act: 3,
     type: 7,
     scene: '圣咏戒律（第三幕白愈厅上冲）',
     ev: 3,
@@ -1084,6 +1091,7 @@ export const SILKSONG_COLLECTIBLES = [
   },
   {
     cId: 117,
+    act: 3,
     type: 7,
     scene: '符文竖琴（第三幕高庭，指挥家身旁）',
     ev: 3,
@@ -1093,6 +1101,7 @@ export const SILKSONG_COLLECTIBLES = [
   },
   {
     cId: 118,
+    act: 3,
     type: 7,
     scene: '神秘蛋（第三幕深渊）（600念珠）',
     ev: 3,

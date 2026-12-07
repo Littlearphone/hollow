@@ -44,17 +44,30 @@ const selectedKey = ref(null)
 const imageLoaded = ref(false)
 
 const activeKeys = ref(new Set(SILKSONG_CATEGORIES.map((category) => category.key)))
+const hideAct3 = ref(false)
+try {
+  hideAct3.value = localStorage.getItem('hollow:silksong-hide-act3') === '1'
+} catch {
+  // 隐私模式下 localStorage 可能不可用
+}
+
+const availableItems = computed(() =>
+  props.items.filter((item) => !hideAct3.value || item.act !== 3),
+)
 
 const legendCategories = computed(() =>
   SILKSONG_CATEGORIES.map((category) => ({
     ...category,
-    count: props.items.filter((item) => item.category.key === category.key).length,
+    count: availableItems.value.filter((item) => item.category.key === category.key).length,
   })).filter((category) => category.count > 0),
 )
 
 const visibleItems = computed(() =>
-  props.items.filter(
-    (item) => activeKeys.value.has(item.category.key) && SILKSONG_MAP_POINTS[item.cId],
+  availableItems.value.filter(
+    (item) =>
+      !item.mapUnavailable &&
+      activeKeys.value.has(item.category.key) &&
+      SILKSONG_MAP_POINTS[item.cId],
   ),
 )
 
@@ -75,9 +88,12 @@ const selectedGroup = computed(
   () => markerGroups.value.find((group) => group.key === selectedKey.value) || null,
 )
 
-const hiddenAll = computed(() => props.items.length > 0 && visibleItems.value.length === 0)
+const hiddenAll = computed(
+  () => availableItems.value.length > 0 && visibleItems.value.length === 0,
+)
+const act3Count = computed(() => props.items.filter((item) => item.act === 3).length)
 const bugCount = computed(
-  () => props.items.filter((item) => item.status === '疑似BUG').length,
+  () => availableItems.value.filter((item) => item.status === '疑似BUG').length,
 )
 
 const canvasStyle = computed(() => ({
@@ -304,6 +320,21 @@ function hideAll() {
   selectedKey.value = null
 }
 
+function toggleAct3() {
+  hideAct3.value = !hideAct3.value
+  try {
+    localStorage.setItem('hollow:silksong-hide-act3', hideAct3.value ? '1' : '0')
+  } catch {
+    // 忽略无法写入的隐私模式
+  }
+  if (
+    selectedKey.value &&
+    !markerGroups.value.some((group) => group.key === selectedKey.value)
+  ) {
+    selectedKey.value = null
+  }
+}
+
 function statusClass(status) {
   if (status === '疑似BUG') return 'is-bug'
   if (status === '已完成') return 'is-done'
@@ -393,6 +424,10 @@ function statusClass(status) {
                 >
                   {{ selectedGroup.items[0].status }}
                 </span>
+                <span
+                  v-if="selectedGroup.items.length === 1 && selectedGroup.items[0].act === 3"
+                  class="act-tag"
+                >第三幕</span>
               </div>
               <button type="button" class="bubble-close" aria-label="关闭" @click="closeBubble">
                 <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
@@ -424,6 +459,7 @@ function statusClass(status) {
                     <span class="bubble-status" :class="statusClass(item.status)">
                       {{ item.status }}
                     </span>
+                    <span v-if="item.act === 3" class="act-tag">第三幕</span>
                   </div>
                   <p class="bubble-scene">{{ item.description || item.scene }}</p>
                 </div>
@@ -457,7 +493,8 @@ function statusClass(status) {
 
       <aside class="map-side">
         <div class="map-side-head">
-          <strong>未收集 <b>{{ items.length }}</b></strong>
+          <strong>未收集 <b>{{ availableItems.length }}</b></strong>
+          <span v-if="hideAct3 && act3Count" class="act3-note">已隐藏第三幕 {{ act3Count }} 个</span>
           <span v-if="bugCount">{{ bugCount }} 个疑似BUG</span>
           <span>点击图钉查看说明</span>
         </div>
@@ -482,10 +519,21 @@ function statusClass(status) {
             <button type="button" class="legend-action" @click="showAll">全部显示</button>
             <button type="button" class="legend-action" @click="hideAll">全部隐藏</button>
           </div>
+          <button
+            v-if="act3Count"
+            type="button"
+            class="legend-action act3-toggle"
+            :class="{ 'is-on': hideAct3 }"
+            :aria-pressed="hideAct3"
+            @click="toggleAct3"
+          >
+            {{ hideAct3 ? '显示第三幕内容' : '隐藏第三幕内容' }}
+          </button>
         </div>
 
         <p class="map-side-note">
-          图钉为未收集点位，黄边为「疑似BUG」；个别商店/任务点缺少精确坐标，标在所在房间中心。
+          图钉为未收集点位，黄边为「疑似BUG」；室内/点房间无法准确落到本图的项目不标图钉，
+          会在列表里标记「无地图点」。
         </p>
       </aside>
     </div>
@@ -826,6 +874,11 @@ function statusClass(status) {
   line-height: 1;
   cursor: pointer;
   place-items: center;
+  transform: translateY(-3px);
+
+  svg {
+    display: block;
+  }
 
   &:hover {
     background: rgb(255 255 255 / 10%);
@@ -1030,6 +1083,34 @@ function statusClass(status) {
   display: flex;
   gap: 6px;
   margin-top: 2px;
+}
+
+.act3-toggle {
+  width: 100%;
+  margin-top: 0;
+
+  &.is-on {
+    border-color: #b8cdf8;
+    background: #eff6ff;
+    color: #2563eb;
+  }
+}
+
+.act-tag {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #fff3e0;
+  color: #b45309;
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.act3-note {
+  color: #b45309;
+  font-size: 0.72rem;
 }
 
 @media (max-width: 700px) {

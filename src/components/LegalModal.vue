@@ -78,7 +78,7 @@ defineEmits(['update:show'])
       </section>
 
       <section>
-        <h4>技能与纹章数据</h4>
+        <h4>技能、能力与纹章数据</h4>
         <p>
           存档字段与内部名称参考
           <a
@@ -88,7 +88,15 @@ defineEmits(['update:show'])
           >
             Br3zzly/silksong-completionist
           </a>
-          （MIT License）。位置与效果参考
+          （MIT License）。技能分类、位置与效果参考
+          <a
+            href="https://www.gamersky.com/handbook/202509/2022285.shtml"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            游民星空全收集攻略
+          </a>
+          、
           <a
             href="https://mapgenie.io/hollow-knight-silksong/maps/pharloom"
             target="_blank"

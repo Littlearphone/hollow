@@ -206,6 +206,8 @@ function statusClass(status) {
                 <b v-if="item.name" class="item-name">{{ item.name }}</b>
                 <span v-if="item.name" class="item-location">{{ item.scene }}</span>
                 <template v-else>{{ item.scene }}</template>
+                <span v-if="item.act === 3" class="act-tag">第三幕</span>
+                <span v-if="item.mapUnavailable" class="no-map-tag">无地图点</span>
               </span>
             </li>
           </ol>
@@ -546,5 +548,32 @@ function statusClass(status) {
 .item-location {
   color: #7a828e;
   font-size: 0.84rem;
+}
+
+.act-tag {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #fff3e0;
+  color: #b45309;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.6;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.no-map-tag {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #f1f3f5;
+  color: #6b7280;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  vertical-align: 1px;
+  white-space: nowrap;
 }
 </style>

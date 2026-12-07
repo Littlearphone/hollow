@@ -9,17 +9,8 @@
  */
 export const SILKSONG_CRESTS = [
   {
-    cId: 301,
-    internalName: 'Hunter',
-    name: '猎手纹章',
-    scene: '初始拥有',
-    description: '潜行猎杀，致命打击。连续攻击可积累专注力，提升织针伤害。',
-    axis: '初始拥有',
-    mapgenieId: null,
-    defaultOwned: true,
-  },
-  {
     cId: 302,
+    mapUnavailable: true,
     internalName: 'Warrior',
     name: '野兽纹章',
     scene: '猎人小径 · 野兽教堂',
@@ -29,6 +20,7 @@ export const SILKSONG_CRESTS = [
   },
   {
     cId: 303,
+    mapUnavailable: true,
     internalName: 'Reaper',
     name: '收割者纹章',
     scene: '灰沼 · 收割者教堂',
@@ -47,6 +39,7 @@ export const SILKSONG_CRESTS = [
   },
   {
     cId: 305,
+    mapUnavailable: true,
     internalName: 'Toolmaster',
     name: '建筑师纹章',
     scene: '圣堡工厂 · 建筑师教堂（需建筑师钥匙）',
@@ -57,7 +50,7 @@ export const SILKSONG_CRESTS = [
   {
     cId: 306,
     internalName: 'Witch',
-    name: '女巫纹章',
+    name: '巫妪纹章',
     scene: '灰沼 · 雅纳碧的诊所（完成「重生仪式」与「寄生手术」后获得）',
     description: '挥舞甩动织针，通过扭曲根须窃取敌人生命。',
     axis: '灰沼',
@@ -65,6 +58,8 @@ export const SILKSONG_CRESTS = [
   },
   {
     cId: 307,
+    mapUnavailable: true,
+    act: 3,
     internalName: 'Spell',
     name: '萨满纹章',
     scene: '苔藓洞穴 · 颓败教堂（第一块石碑上方，需灵丝升腾）',

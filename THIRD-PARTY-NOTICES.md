@@ -26,16 +26,18 @@
 
 原项目未声明开源许可证。本项目按需求在页面、README 与本文件中保留原作者署名和原项目地址；如原作者对引用方式有异议，请联系移除相关内容。
 
-## 技能与纹章数据
+## 技能、能力与纹章数据
 
 - 存档字段与 internalName 参考：
   [Br3zzly/silksong-completionist](https://github.com/Br3zzly/silksong-completionist)
   （MIT License，Copyright (c) 2025 Br3zzly, Sai Kishore Komanduri）
+- 技能分类、位置与效果参考：
+  [游民星空《丝之歌》100% 探索全收集攻略](https://www.gamersky.com/handbook/202509/2022285.shtml)
 - 位置与效果参考：
   [Mapgenie Silksong Map](https://mapgenie.io/hollow-knight-silksong/maps/pharloom)
   与 [空洞骑士 & 丝之歌中文维基](https://hkss.huijiwiki.com/)
-- 本项目只使用其中的字段名、位置资料与中文效果说明，按本项目的数据结构重新整理；
-  坐标换算到与地图底图相同的像素坐标系。
+- 本项目只使用其中的字段名、分类、位置资料与中文效果说明，按本项目的数据结构重新整理；
+  坐标已从原始地图像素换算到裁剪后的地图底图像素坐标系。
 
 ## 丝之歌地图与点位数据
 

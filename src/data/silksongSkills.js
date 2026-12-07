@@ -46,6 +46,7 @@ export const SILKSONG_SKILLS = [
   },
   {
     cId: 205,
+    mapUnavailable: true,
     internalName: 'Silk Bomb',
     name: '符文之怒',
     scene: '罪石牢狱 · 原初罪者 Boss 房（需叛教钥匙）',
@@ -55,6 +56,7 @@ export const SILKSONG_SKILLS = [
   },
   {
     cId: 206,
+    act: 3,
     internalName: 'Silk Boss Needle',
     name: '苍白之爪',
     scene: '第三幕 · 摇篮（苍白之母战场）',
