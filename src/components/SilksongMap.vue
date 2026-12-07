@@ -24,7 +24,7 @@ const props = defineProps({
 
 const MIN_SCALE = 0.2
 const MAX_SCALE = 6
-const OVERSCROLL = 60
+const OVERSCROLL = 200
 const MAP_ASPECT = SILKSONG_MAP_WIDTH / SILKSONG_MAP_HEIGHT
 
 const stageRef = ref()
@@ -189,17 +189,19 @@ function clampOffsets() {
 }
 
 function zoomAt(factor, clientX, clientY) {
-  const rect = stageRef.value?.getBoundingClientRect()
-  if (!rect) return
+  const stage = stageRef.value
+  const rect = stage?.getBoundingClientRect()
+  const canvas = stage?.querySelector('.map-canvas')
+  const canvasRect = canvas?.getBoundingClientRect()
+  if (!rect || !canvasRect) return
   const nextScale = clamp(scale.value * factor, minScale.value, MAX_SCALE)
   if (Math.abs(nextScale - scale.value) < 0.001) return
-  const px = clientX - rect.left
-  const py = clientY - rect.top
-  const contentX = (px - baseX.value - offset.x) / scale.value
-  const contentY = (py - baseY.value - offset.y) / scale.value
+  const ratio = nextScale / scale.value
+  const desiredLeft = clientX - (clientX - canvasRect.left) * ratio
+  const desiredTop = clientY - (clientY - canvasRect.top) * ratio
   scale.value = nextScale
-  offset.x = px - baseX.value - contentX * nextScale
-  offset.y = py - baseY.value - contentY * nextScale
+  offset.x = desiredLeft - rect.left - baseX.value
+  offset.y = desiredTop - rect.top - baseY.value
   clampOffsets()
 }
 

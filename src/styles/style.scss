@@ -8,6 +8,10 @@ html, body, #app {
   font-family: "Microsoft YaHei UI", serif;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 #instructions {
   color: #444;
   margin-top: 5px;
