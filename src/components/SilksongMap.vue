@@ -86,6 +86,9 @@ const FIXED_ANCHORS = [
   { point: [1096.1, 1124.7], radius: 30 }, // 钟心镇商人 / 任务板
   { point: [1518.6, 1040.4], radius: 12 }, // 灰沼酒馆：扩容袋3 + 中途酒馆盒子
   { point: [1591, 438.6], radius: 20 }, // 圣歌盟地商人 / 任务板
+  { point: [1432, 1389], radius: 12 }, // 深坞熔炉之女：蜇刺碎片、熔岩钟、扩容匣1
+  { point: [1366, 735], radius: 10 }, // 圣堡工厂：机轮刃与旁边三个点
+  { point: [388, 796], radius: 18 }, // 蚀阶小偷：五个点
 ]
 
 function fixedAnchorIndex(point) {
