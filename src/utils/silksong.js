@@ -11,7 +11,15 @@ import { Decode } from './functions.js'
 import { COLLECTIBLE_TYPES, SILKSONG_COLLECTIBLES } from '../data/silksongCollectibles.js'
 import { SILKSONG_ABILITIES } from '../data/silksongAbilities.js'
 import { SILKSONG_CRESTS } from '../data/silksongCrests.js'
+import { SILKSONG_EVERBLOOM } from '../data/silksongEverbloom.js'
 import { SILKSONG_SKILLS } from '../data/silksongSkills.js'
+import { SILKSONG_TOOLS } from '../data/silksongTools.js'
+import {
+  SILKSONG_CRAFT_KIT_UPGRADES,
+  SILKSONG_NEEDLE_UPGRADES,
+  SILKSONG_SILK_HEARTS,
+  SILKSONG_TOOL_POUCH_UPGRADES,
+} from '../data/silksongUpgrades.js'
 
 export const SILKSONG_ACCEPT = '.json,.dat,.txt'
 
@@ -95,6 +103,12 @@ function createEmptyLists() {
     skill: [],
     ability: [],
     crest: [],
+    silkheart: [],
+    needle: [],
+    pouch: [],
+    craftkit: [],
+    tool: [],
+    everbloom: [],
   }
 }
 
@@ -159,11 +173,14 @@ function analyzeSave(save) {
   const lists = createEmptyLists()
   const tools = playerData.Tools?.savedData
   const crests = playerData.ToolEquips?.savedData
+  const visitedScenes = new Set(Array.isArray(playerData.scenesVisited) ? playerData.scenesVisited : [])
   let equipmentTotal = 0
 
   if (Array.isArray(tools)) {
     lists.skill = buildEquipmentList(SILKSONG_SKILLS, tools)
     equipmentTotal += SILKSONG_SKILLS.length
+    lists.tool = buildToolList(SILKSONG_TOOLS, tools)
+    equipmentTotal += SILKSONG_TOOLS.length
   }
 
   lists.ability = buildAbilityList(SILKSONG_ABILITIES, playerData)
@@ -173,6 +190,57 @@ function analyzeSave(save) {
     lists.crest = buildEquipmentList(SILKSONG_CRESTS, crests)
     equipmentTotal += SILKSONG_CRESTS.length
   }
+
+  lists.silkheart = SILKSONG_SILK_HEARTS.map((item) => ({
+    cId: item.cId,
+    name: item.name,
+    scene: item.scene,
+    description: item.description,
+    axis: item.scene,
+    status: visitedScenes.has(item.flag) ? '已完成' : '未完成',
+  }))
+  equipmentTotal += SILKSONG_SILK_HEARTS.length
+
+  lists.needle = SILKSONG_NEEDLE_UPGRADES.map((item) => ({
+    cId: item.cId,
+    act: item.act,
+    name: item.name,
+    scene: item.scene,
+    description: item.description,
+    axis: item.scene,
+    status: (playerData.nailUpgrades ?? 0) >= item.min ? '已完成' : '未完成',
+  }))
+  equipmentTotal += SILKSONG_NEEDLE_UPGRADES.length
+
+  lists.pouch = buildFlagItems(SILKSONG_TOOL_POUCH_UPGRADES, {
+    playerData,
+    persistentList,
+    quests,
+  })
+  equipmentTotal += SILKSONG_TOOL_POUCH_UPGRADES.length
+
+  lists.craftkit = buildFlagItems(SILKSONG_CRAFT_KIT_UPGRADES, {
+    playerData,
+    persistentList,
+    quests,
+  })
+  equipmentTotal += SILKSONG_CRAFT_KIT_UPGRADES.length
+
+  lists.everbloom = SILKSONG_EVERBLOOM.map((item) => {
+    const entry = playerData.Collectables?.savedData?.find(
+      (record) => record?.Name === item.collectable,
+    )
+    return {
+      cId: item.cId,
+      act: item.act,
+      name: item.name,
+      scene: item.scene,
+      description: item.description,
+      axis: item.scene,
+      status: Number(entry?.Data?.Amount) > 0 ? '已完成' : '未完成',
+    }
+  })
+  equipmentTotal += SILKSONG_EVERBLOOM.length
 
   const quantities = {
     heart: 0,
@@ -276,6 +344,50 @@ function buildAbilityList(definitions, playerData) {
     axis: item.axis,
     status: playerData?.[item.flag] ? '已完成' : '未完成',
   }))
+}
+
+function buildToolList(definitions, savedData) {
+  return definitions.map((item) => {
+    const obtained = item.internalNames.some((name) =>
+      savedData.some((entry) => entry?.Name === name && entry?.Data?.IsUnlocked),
+    )
+    return {
+      cId: item.cId,
+      act: item.act,
+      name: item.name,
+      scene: item.scene,
+      description: item.description,
+      axis: item.axis,
+      status: obtained ? '已完成' : '未完成',
+    }
+  })
+}
+
+function buildFlagItems(definitions, { playerData, persistentList, quests }) {
+  return definitions.map((item) => {
+    let obtained = false
+    if (item.flag) obtained ||= Boolean(playerData?.[item.flag])
+    if (item.quest) {
+      const quest = quests.find((entry) => entry?.Name === item.quest)
+      obtained ||= Boolean(quest?.Data?.IsCompleted)
+    }
+    if (item.minFlag) obtained ||= (playerData?.[item.minFlag] ?? 0) >= item.min
+    if (item.sceneBool) {
+      const [scene, id] = item.sceneBool
+      obtained ||= Boolean(
+        persistentList.find((entry) => entry?.SceneName === scene && entry?.ID === id)?.Value,
+      )
+    }
+    return {
+      cId: item.cId,
+      act: item.act,
+      name: item.name,
+      scene: item.scene,
+      description: item.description,
+      axis: item.scene,
+      status: obtained ? '已完成' : '未完成',
+    }
+  })
 }
 
 function isObtained(collectible, context) {

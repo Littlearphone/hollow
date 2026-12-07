@@ -11,6 +11,7 @@ import { NAlert } from 'naive-ui'
 import SilksongMap from '@/components/SilksongMap.vue'
 import UsageModal from '@/components/UsageModal.vue'
 import { SILKSONG_CATEGORIES } from '@/data/silksongCategories.js'
+import { SILKSONG_MAP_POINTS } from '@/data/silksongMap.js'
 import { useFileStore } from '@/stores/files.js'
 import { decodeSilksongSaveBytes, parseSilksongSaveText } from '@/utils/silksong.js'
 
@@ -45,6 +46,13 @@ const mapItems = computed(() => {
       .map((item) => ({ ...item, category })),
   )
 })
+
+const mapPinnableCount = computed(
+  () =>
+    mapItems.value.filter(
+      (item) => !item.mapUnavailable && SILKSONG_MAP_POINTS[item.cId],
+    ).length,
+)
 
 async function loadFile(request) {
   const file = request.file
@@ -142,6 +150,9 @@ function statusClass(status) {
           </span>
         </div>
         <div class="result-actions">
+          <span v-if="viewMode === 'map'" class="map-usage-note">
+            图钉为未收集点位，黄边为「疑似BUG」；点位按房间中心或已知坐标校准。
+          </span>
           <button type="button" class="usage-link" @click="usageOpen = true">使用说明</button>
           <div class="view-switch" role="group" aria-label="展示方式">
             <button
@@ -159,7 +170,7 @@ function statusClass(status) {
               @click="viewMode = 'map'"
             >
               地图
-              <span v-if="mapItems.length" class="switch-badge">{{ mapItems.length }}</span>
+              <span v-if="mapPinnableCount" class="switch-badge">{{ mapPinnableCount }}</span>
             </button>
           </div>
         </div>
@@ -330,6 +341,13 @@ function statusClass(status) {
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+}
+
+.map-usage-note {
+  max-width: 520px;
+  color: #8a94a6;
+  font-size: 0.72rem;
+  line-height: 1.45;
 }
 
 .usage-link {

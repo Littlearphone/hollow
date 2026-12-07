@@ -59,6 +59,12 @@ const availableItems = computed(() =>
   props.items.filter((item) => !hideAct3.value || item.act !== 3),
 )
 
+const pinnableItems = computed(() =>
+  availableItems.value.filter(
+    (item) => !item.mapUnavailable && SILKSONG_MAP_POINTS[item.cId],
+  ),
+)
+
 const legendCategories = computed(() =>
   SILKSONG_CATEGORIES.map((category) => ({
     ...category,
@@ -76,25 +82,46 @@ const visibleItems = computed(() =>
 )
 
 const markerGroups = computed(() => {
-  const groups = []
+  const groups = new Map()
   for (const item of visibleItems.value) {
     const point = SILKSONG_MAP_POINTS[item.cId]
-    let group = groups.find(
-      (entry) => Math.hypot(entry.point[0] - point[0], entry.point[1] - point[1]) <= 6,
-    )
-    if (!group) {
-      group = { key: '', point: [...point], items: [] }
-      groups.push(group)
+    const pointKey = `${point[0].toFixed(1)},${point[1].toFixed(1)}`
+    const key = `${pointKey}:${item.category.key}`
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key,
+        pointKey,
+        point: [...point],
+        category: item.category,
+        items: [],
+      })
     }
-    group.items.push(item)
+    groups.get(key).items.push(item)
   }
-  for (const group of groups) {
-    group.key = group.items
-      .map((item) => item.cId)
-      .sort((a, b) => a - b)
-      .join(',')
+
+  const pointCounts = new Map()
+  for (const group of groups.values()) {
+    pointCounts.set(group.pointKey, (pointCounts.get(group.pointKey) || 0) + 1)
   }
-  return groups
+
+  for (const group of groups.values()) {
+    const count = pointCounts.get(group.pointKey)
+    if (count < 2) {
+      group.offsetX = 0
+      group.offsetY = 0
+      continue
+    }
+    const siblings = [...groups.values()].filter(
+      (entry) => entry.pointKey === group.pointKey,
+    )
+    const index = siblings.indexOf(group)
+    const angle = -Math.PI / 2 + (Math.PI * 2 * index) / count
+    const radius = 16
+    group.offsetX = Math.cos(angle) * radius
+    group.offsetY = Math.sin(angle) * radius
+  }
+
+  return [...groups.values()]
 })
 
 const selectedGroup = computed(
@@ -297,38 +324,18 @@ function markerStyle(group) {
   const x =
     baseX.value +
     offset.x +
-    (group.point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value
+    (group.point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value +
+    (group.offsetX || 0)
   const y =
     baseY.value +
     offset.y +
-    (group.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+    (group.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value +
+    (group.offsetY || 0)
   return {
     left: `${x}px`,
     top: `${y}px`,
-    background: markerBackground(group),
+    background: group.category.color,
   }
-}
-
-function markerCategories(group) {
-  const seen = new Set()
-  const categories = []
-  for (const item of group.items) {
-    if (seen.has(item.category.key)) continue
-    seen.add(item.category.key)
-    categories.push(item.category)
-  }
-  return categories
-}
-
-function markerBackground(group) {
-  const categories = markerCategories(group)
-  if (categories.length === 1) return categories[0].color
-  const step = 360 / categories.length
-  const stops = categories.map(
-    (category, index) =>
-      `${category.color} ${(index * step).toFixed(1)}deg ${((index + 1) * step).toFixed(1)}deg`,
-  )
-  return `conic-gradient(${stops.join(', ')})`
 }
 
 function groupLabel(group) {
@@ -337,12 +344,7 @@ function groupLabel(group) {
     const title = item.name || item.category.title
     return `${title}：${item.scene}，${item.status}`
   }
-  const categories = markerCategories(group)
-    .map((category) => category.title)
-    .join('、')
-  return `${group.items.length} 个未收集项目（${categories}）：${group.items
-    .map((item) => item.name || item.category.title)
-    .join('、')}`
+  return `${group.category.title}：${group.items.length} 个未收集项目`
 }
 
 function selectGroup(group) {
@@ -434,7 +436,6 @@ function statusClass(status) {
               'is-bug': group.items.some((item) => item.status === '疑似BUG'),
               'is-active': selectedKey === group.key,
               'is-group': group.items.length > 1,
-              'is-multi': markerCategories(group).length > 1,
             }"
             :style="markerStyle(group)"
             :aria-label="groupLabel(group)"
@@ -563,7 +564,7 @@ function statusClass(status) {
 
       <aside class="map-side">
         <div class="map-side-head">
-          <strong>未收集 <b>{{ availableItems.length }}</b></strong>
+          <strong>未收集 <b>{{ pinnableItems.length }}</b></strong>
           <span v-if="hideAct3 && act3Count" class="act3-note">已隐藏第三幕 {{ act3Count }} 个</span>
           <span v-if="bugCount">{{ bugCount }} 个疑似BUG</span>
           <span>点击图钉查看说明</span>
@@ -585,15 +586,12 @@ function statusClass(status) {
             <span class="legend-title">{{ category.title }}</span>
             <b>{{ category.count }}</b>
           </button>
-          <div class="legend-controls">
-            <button type="button" class="legend-action" @click="showAll">全部显示</button>
-            <button type="button" class="legend-action" @click="hideAll">全部隐藏</button>
-          </div>
         </div>
 
-        <p class="map-side-note">
-          图钉为未收集点位，黄边为「疑似BUG」；点位按房间中心或已知坐标校准。
-        </p>
+        <div v-if="legendCategories.length" class="legend-controls">
+          <button type="button" class="legend-action" @click="showAll">全部显示</button>
+          <button type="button" class="legend-action" @click="hideAll">全部隐藏</button>
+        </div>
       </aside>
     </div>
   </section>
@@ -606,9 +604,10 @@ function statusClass(status) {
 }
 
 .map-layout {
+  --map-h: min(calc(100vh - 200px), calc((100vw - 232px) * 0.715));
   display: flex;
   gap: 16px;
-  align-items: flex-start;
+  align-items: stretch;
 }
 
 .map-main {
@@ -622,7 +621,10 @@ function statusClass(status) {
   flex-direction: column;
   gap: 8px;
   width: 176px;
+  height: var(--map-h);
+  min-height: 0;
   padding-top: 2px;
+  overflow: hidden;
   box-sizing: border-box;
 }
 
@@ -649,8 +651,19 @@ function statusClass(status) {
 
 .map-side-list {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 6px;
+  min-height: 0;
+  padding-right: 4px;
+  overflow-y: auto;
+}
+
+.legend-controls {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin-top: 0;
 }
 
 .map-side-note {
@@ -718,8 +731,7 @@ function statusClass(status) {
 .map-stage {
   position: relative;
   width: 100%;
-  height: min(calc(100vh - 200px), calc((100vw - 232px) * 0.715));
-  height: min(calc(100dvh - 200px), calc((100vw - 232px) * 0.715));
+  height: var(--map-h);
   overflow: hidden;
   border-radius: 14px;
   background:
@@ -804,14 +816,6 @@ function statusClass(status) {
     box-shadow:
       0 0 0 3px rgb(245 159 0 / 35%),
       0 3px 10px rgb(0 0 0 / 50%);
-  }
-
-  &.is-multi::before {
-    position: absolute;
-    inset: 3px;
-    border-radius: 50%;
-    background: #101824;
-    content: "";
   }
 
   &.is-group .marker-pin {
@@ -1218,12 +1222,16 @@ function statusClass(status) {
 
   .map-side {
     width: 100%;
+    height: auto;
     padding-top: 0;
+    overflow: visible;
   }
 
   .map-side-list {
     flex-direction: row;
     flex-wrap: wrap;
+    padding-right: 0;
+    overflow: visible;
   }
 
   .legend-chip {
