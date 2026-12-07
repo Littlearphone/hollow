@@ -423,6 +423,8 @@ function toggleCategory(key) {
   }
 }
 
+const allHidden = computed(() => activeKeys.value.size === 0)
+
 function showAll() {
   activeKeys.value = new Set(legendCategories.value.map((category) => category.key))
 }
@@ -430,6 +432,11 @@ function showAll() {
 function hideAll() {
   activeKeys.value = new Set()
   selectedKey.value = null
+}
+
+function toggleAll() {
+  if (allHidden.value) showAll()
+  else hideAll()
 }
 
 function toggleAct3() {
@@ -614,6 +621,35 @@ function statusClass(status) {
             >
               {{ hideAct3 ? '显示第三幕' : '隐藏第三幕' }}
             </button>
+            <button
+              type="button"
+              class="map-action map-action--eye"
+              :title="allHidden ? '全部显示' : '全部隐藏'"
+              :aria-label="allHidden ? '全部显示' : '全部隐藏'"
+              :aria-pressed="!allHidden"
+              @click="toggleAll"
+            >
+              <svg v-if="allHidden" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                <path
+                  d="M3 3l18 18M10.6 10.7a2 2 0 002.7 2.7M9.9 5.2A10.8 10.8 0 0112 5c6 0 9.5 7 9.5 7a17 17 0 01-3.2 4.1M6.2 6.3A17.6 17.6 0 002.5 12s3.5 7 9.5 7a10.7 10.7 0 004.2-.9"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <svg v-else viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                <path
+                  d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12Z"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                />
+                <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7" />
+              </svg>
+            </button>
           </div>
         </div>
       </div>
@@ -642,11 +678,6 @@ function statusClass(status) {
             <span class="legend-title">{{ category.title }}</span>
             <b>{{ category.count }}</b>
           </button>
-        </div>
-
-        <div v-if="legendCategories.length" class="legend-controls">
-          <button type="button" class="legend-action" @click="showAll">全部显示</button>
-          <button type="button" class="legend-action" @click="hideAll">全部隐藏</button>
         </div>
       </aside>
     </div>
@@ -713,14 +744,27 @@ function statusClass(status) {
   min-height: 0;
   padding-right: 4px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: #cbd5e1;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
 }
 
-.legend-controls {
-  display: flex;
-  flex: none;
-  gap: 6px;
-  margin-top: 0;
-}
 
 .map-side-note {
   margin: 4px 2px 0;
@@ -1203,11 +1247,6 @@ function statusClass(status) {
   }
 }
 
-.legend-controls {
-  display: flex;
-  gap: 6px;
-  margin-top: 2px;
-}
 
 .map-action--act3 {
   min-width: 76px;
@@ -1216,6 +1255,18 @@ function statusClass(status) {
   &.is-on {
     border-color: #b8cdf8;
     background: #eff6ff;
+    color: #2563eb;
+  }
+}
+
+.map-action--eye {
+  display: grid;
+  width: 32px;
+  min-width: 32px;
+  color: #5b6472;
+  place-items: center;
+
+  &:hover {
     color: #2563eb;
   }
 }
@@ -1306,10 +1357,6 @@ function statusClass(status) {
     flex: none;
   }
 
-  .legend-controls {
-    flex-basis: 100%;
-    margin-top: 2px;
-  }
 
   .map-side-note {
     margin-top: 0;
