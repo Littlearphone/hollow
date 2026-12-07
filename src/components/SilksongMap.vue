@@ -92,7 +92,25 @@ const FIXED_ANCHORS = [
   { point: [388, 796], radius: 18 }, // 蚀阶小偷：五个点
   { point: [2243, 468], radius: 18 }, // 跳蚤最终地：银针4、跳蚤卵、扩容袋4
   { point: [1433, 1185], radius: 10 }, // 灰沼商人：弧爪 + 碎面甲
-  { point: [1495, 583], radius: 8 }, // 爪镜 + 双生爪镜
+]
+
+const TOOL_UPGRADES = [
+  {
+    key: 'curvesickle',
+    name: '曲镰 · 弧爪升级',
+    point: [1816.2, 1308.4],
+    header: '工具升级 · 不计入额外收集',
+    description: '弧爪的升级形态，在另一处获取；已计入弧爪这一个工具，不额外计数。',
+  },
+  {
+    key: 'clawmirrors',
+    name: '双生爪镜 · 爪镜升级',
+    point: [1494.8, 578.7],
+    offsetX: 22,
+    offsetY: 0,
+    header: '工具升级 · 不计入额外收集',
+    description: '爪镜的升级形态：第三幕在圣歌盟地接任务后击败boss获取；已计入爪镜，不额外计数。',
+  },
 ]
 
 const SILKSHOT_EXCHANGES = [
@@ -374,11 +392,13 @@ function exchangeStyle(exchange) {
   const x =
     baseX.value +
     offset.x +
-    (exchange.point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value
+    (exchange.point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value +
+    (exchange.offsetX || 0)
   const y =
     baseY.value +
     offset.y +
-    (exchange.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+    (exchange.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value +
+    (exchange.offsetY || 0)
   return { left: `${x}px`, top: `${y}px` }
 }
 
@@ -569,6 +589,19 @@ function statusClass(status) {
             >
               <span class="marker-pin">换</span>
             </button>
+            <button
+              v-for="upgrade in TOOL_UPGRADES"
+              :key="upgrade.key"
+              type="button"
+              class="map-marker map-marker--upgrade"
+              :style="exchangeStyle(upgrade)"
+              :title="`${upgrade.name}。${upgrade.description}`"
+              :aria-label="`${upgrade.name}。${upgrade.description}`"
+              @pointerdown.stop
+              @click.stop="selectExchange(upgrade)"
+            >
+              <span class="marker-pin">升</span>
+            </button>
           </template>
 
           <div
@@ -580,7 +613,7 @@ function statusClass(status) {
             <button type="button" class="exchange-close" title="关闭" aria-label="关闭" @click="selectedExchange = null">
               ×
             </button>
-            <strong>丝弹兑换点 · 三选一</strong>
+            <strong>{{ selectedExchange.header || '丝弹兑换点 · 三选一' }}</strong>
             <h4>{{ selectedExchange.name }}</h4>
             <p>{{ selectedExchange.description }}</p>
           </div>
@@ -1042,6 +1075,17 @@ function statusClass(status) {
   border: 2px dashed #0b7285;
   background: #f8fdfd;
   color: #0b7285;
+  font-size: 10px;
+  font-weight: 700;
+  z-index: 4;
+}
+
+.map-marker--upgrade {
+  width: 22px;
+  height: 22px;
+  border: 2px dashed #b7791f;
+  background: #fffaf2;
+  color: #b7791f;
   font-size: 10px;
   font-weight: 700;
   z-index: 4;
