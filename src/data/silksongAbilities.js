@@ -37,7 +37,6 @@ export const SILKSONG_ABILITIES = [
   },
   {
     cId: 404,
-    mapUnavailable: true,
     flag: 'hasChargeSlash',
     name: '蓄力斩',
     scene: '蚀阶 · 针姬住处',

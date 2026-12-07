@@ -10,7 +10,6 @@
 export const SILKSONG_CRESTS = [
   {
     cId: 302,
-    mapUnavailable: true,
     internalName: 'Warrior',
     name: '野兽纹章',
     scene: '猎人小径 · 野兽教堂',
@@ -20,7 +19,6 @@ export const SILKSONG_CRESTS = [
   },
   {
     cId: 303,
-    mapUnavailable: true,
     internalName: 'Reaper',
     name: '收割者纹章',
     scene: '灰沼 · 收割者教堂',
@@ -39,7 +37,6 @@ export const SILKSONG_CRESTS = [
   },
   {
     cId: 305,
-    mapUnavailable: true,
     internalName: 'Toolmaster',
     name: '建筑师纹章',
     scene: '圣堡工厂 · 建筑师教堂（需建筑师钥匙）',
@@ -58,7 +55,6 @@ export const SILKSONG_CRESTS = [
   },
   {
     cId: 307,
-    mapUnavailable: true,
     act: 3,
     internalName: 'Spell',
     name: '萨满纹章',

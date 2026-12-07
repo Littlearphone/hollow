@@ -29,7 +29,12 @@ const MAP_ASPECT = SILKSONG_MAP_WIDTH / SILKSONG_MAP_HEIGHT
 
 const stageRef = ref()
 const stageSize = reactive({ width: 0, height: 0 })
-const mapBaseHeight = computed(() => stageSize.width / MAP_ASPECT)
+const mapBaseHeight = computed(() =>
+  Math.min(stageSize.height, stageSize.width / MAP_ASPECT),
+)
+const mapBaseWidth = computed(() => mapBaseHeight.value * MAP_ASPECT)
+const baseX = computed(() => Math.max(0, (stageSize.width - mapBaseWidth.value) / 2))
+const baseY = computed(() => Math.max(0, (stageSize.height - mapBaseHeight.value) / 2))
 const minScale = computed(() => {
   if (!stageSize.height || !mapBaseHeight.value) return 1
   const fitScale = Math.min(1, stageSize.height / mapBaseHeight.value)
@@ -97,14 +102,16 @@ const bugCount = computed(
 )
 
 const canvasStyle = computed(() => ({
-  transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale.value})`,
+  width: `${mapBaseWidth.value}px`,
+  height: `${mapBaseHeight.value}px`,
+  transform: `translate(${offset.x + baseX.value}px, ${offset.y + baseY.value}px) scale(${scale.value})`,
 }))
 
 const selectedBelow = computed(() => {
   if (!selectedGroup.value) return false
   const point = selectedGroup.value.point
   const y =
-    offset.y + (point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+    baseY.value + offset.y + (point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
   return y < stageSize.height / 2
 })
 
@@ -113,9 +120,9 @@ const bubbleStyle = computed(() => {
   const point = selectedGroup.value.point
   const width = Math.min(286, Math.max(220, stageSize.width - 20))
   const x =
-    offset.x + (point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value
+    baseX.value + offset.x + (point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value
   const y =
-    offset.y + (point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+    baseY.value + offset.y + (point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
   const half = width / 2
   const left = Math.min(
     Math.max(x, half + 8),
@@ -173,7 +180,7 @@ function clamp(value, min, max) {
 }
 
 function clampOffsets() {
-  const scaledWidth = stageSize.width * scale.value
+  const scaledWidth = mapBaseWidth.value * scale.value
   const scaledHeight = mapBaseHeight.value * scale.value
   const freeX = stageSize.width - scaledWidth
   const freeY = stageSize.height - scaledHeight
@@ -188,11 +195,11 @@ function zoomAt(factor, clientX, clientY) {
   if (Math.abs(nextScale - scale.value) < 0.001) return
   const px = clientX - rect.left
   const py = clientY - rect.top
-  const contentX = (px - offset.x) / scale.value
-  const contentY = (py - offset.y) / scale.value
+  const contentX = (px - baseX.value - offset.x) / scale.value
+  const contentY = (py - baseY.value - offset.y) / scale.value
   scale.value = nextScale
-  offset.x = px - contentX * nextScale
-  offset.y = py - contentY * nextScale
+  offset.x = px - baseX.value - contentX * nextScale
+  offset.y = py - baseY.value - contentY * nextScale
   clampOffsets()
 }
 
@@ -269,9 +276,13 @@ function onKeydown(event) {
 function markerStyle(group) {
   if (stageSize.width === 0) return { display: 'none' }
   const x =
-    offset.x + (group.point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value
+    baseX.value +
+    offset.x +
+    (group.point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value
   const y =
-    offset.y + (group.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+    baseY.value +
+    offset.y +
+    (group.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
   return {
     left: `${x}px`,
     top: `${y}px`,
@@ -487,6 +498,17 @@ function statusClass(status) {
               －
             </button>
             <button type="button" class="map-action map-action--reset" @click="resetView">复位</button>
+            <button
+              v-if="act3Count"
+              type="button"
+              class="map-action map-action--act3"
+              :class="{ 'is-on': hideAct3 }"
+              :aria-pressed="hideAct3"
+              :title="hideAct3 ? '显示第三幕内容' : '隐藏第三幕内容'"
+              @click="toggleAct3"
+            >
+              {{ hideAct3 ? '显示第三幕' : '隐藏第三幕' }}
+            </button>
           </div>
         </div>
       </div>
@@ -519,21 +541,10 @@ function statusClass(status) {
             <button type="button" class="legend-action" @click="showAll">全部显示</button>
             <button type="button" class="legend-action" @click="hideAll">全部隐藏</button>
           </div>
-          <button
-            v-if="act3Count"
-            type="button"
-            class="legend-action act3-toggle"
-            :class="{ 'is-on': hideAct3 }"
-            :aria-pressed="hideAct3"
-            @click="toggleAct3"
-          >
-            {{ hideAct3 ? '显示第三幕内容' : '隐藏第三幕内容' }}
-          </button>
         </div>
 
         <p class="map-side-note">
-          图钉为未收集点位，黄边为「疑似BUG」；室内/点房间无法准确落到本图的项目不标图钉，
-          会在列表里标记「无地图点」。
+          图钉为未收集点位，黄边为「疑似BUG」；点位按房间中心或已知坐标校准。
         </p>
       </aside>
     </div>
@@ -811,6 +822,7 @@ function statusClass(status) {
   display: flex;
   gap: 9px;
   align-items: center;
+  padding-right: 26px;
 }
 
 .bubble-glyph {
@@ -862,8 +874,10 @@ function statusClass(status) {
 }
 
 .bubble-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
   display: grid;
-  flex: none;
   width: 24px;
   height: 24px;
   padding: 0;
@@ -874,7 +888,6 @@ function statusClass(status) {
   line-height: 1;
   cursor: pointer;
   place-items: center;
-  transform: translateY(-3px);
 
   svg {
     display: block;
@@ -1085,9 +1098,9 @@ function statusClass(status) {
   margin-top: 2px;
 }
 
-.act3-toggle {
-  width: 100%;
-  margin-top: 0;
+.map-action--act3 {
+  min-width: 76px;
+  font-size: 0.78rem;
 
   &.is-on {
     border-color: #b8cdf8;

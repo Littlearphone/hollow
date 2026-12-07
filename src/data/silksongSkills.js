@@ -46,7 +46,6 @@ export const SILKSONG_SKILLS = [
   },
   {
     cId: 205,
-    mapUnavailable: true,
     internalName: 'Silk Bomb',
     name: '符文之怒',
     scene: '罪石牢狱 · 原初罪者 Boss 房（需叛教钥匙）',
