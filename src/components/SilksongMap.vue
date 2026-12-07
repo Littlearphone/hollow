@@ -91,6 +91,7 @@ const FIXED_ANCHORS = [
   { point: [388, 796], radius: 18 }, // 蚀阶小偷：五个点
   { point: [2243, 468], radius: 18 }, // 跳蚤最终地：银针4、跳蚤卵、扩容袋4
   { point: [1433, 1185], radius: 10 }, // 灰沼商人：弧爪 + 碎面甲
+  { point: [1495, 583], radius: 8 }, // 爪镜 + 双生爪镜
 ]
 
 function fixedAnchorIndex(point) {
