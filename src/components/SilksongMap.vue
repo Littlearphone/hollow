@@ -76,16 +76,25 @@ const visibleItems = computed(() =>
 )
 
 const markerGroups = computed(() => {
-  const groups = new Map()
+  const groups = []
   for (const item of visibleItems.value) {
     const point = SILKSONG_MAP_POINTS[item.cId]
-    const key = `${point[0].toFixed(1)},${point[1].toFixed(1)}`
-    if (!groups.has(key)) {
-      groups.set(key, { key, point, items: [] })
+    let group = groups.find(
+      (entry) => Math.hypot(entry.point[0] - point[0], entry.point[1] - point[1]) <= 6,
+    )
+    if (!group) {
+      group = { key: '', point: [...point], items: [] }
+      groups.push(group)
     }
-    groups.get(key).items.push(item)
+    group.items.push(item)
   }
-  return [...groups.values()]
+  for (const group of groups) {
+    group.key = group.items
+      .map((item) => item.cId)
+      .sort((a, b) => a - b)
+      .join(',')
+  }
+  return groups
 })
 
 const selectedGroup = computed(
@@ -296,8 +305,30 @@ function markerStyle(group) {
   return {
     left: `${x}px`,
     top: `${y}px`,
-    background: group.items[0].category.color,
+    background: markerBackground(group),
   }
+}
+
+function markerCategories(group) {
+  const seen = new Set()
+  const categories = []
+  for (const item of group.items) {
+    if (seen.has(item.category.key)) continue
+    seen.add(item.category.key)
+    categories.push(item.category)
+  }
+  return categories
+}
+
+function markerBackground(group) {
+  const categories = markerCategories(group)
+  if (categories.length === 1) return categories[0].color
+  const step = 360 / categories.length
+  const stops = categories.map(
+    (category, index) =>
+      `${category.color} ${(index * step).toFixed(1)}deg ${((index + 1) * step).toFixed(1)}deg`,
+  )
+  return `conic-gradient(${stops.join(', ')})`
 }
 
 function groupLabel(group) {
@@ -306,7 +337,10 @@ function groupLabel(group) {
     const title = item.name || item.category.title
     return `${title}：${item.scene}，${item.status}`
   }
-  return `${group.items.length} 个未收集项目：${group.items
+  const categories = markerCategories(group)
+    .map((category) => category.title)
+    .join('、')
+  return `${group.items.length} 个未收集项目（${categories}）：${group.items
     .map((item) => item.name || item.category.title)
     .join('、')}`
 }
@@ -400,6 +434,7 @@ function statusClass(status) {
               'is-bug': group.items.some((item) => item.status === '疑似BUG'),
               'is-active': selectedKey === group.key,
               'is-group': group.items.length > 1,
+              'is-multi': markerCategories(group).length > 1,
             }"
             :style="markerStyle(group)"
             :aria-label="groupLabel(group)"
@@ -407,8 +442,9 @@ function statusClass(status) {
             @pointerdown.stop
             @click.stop="selectGroup(group)"
           >
-            <span class="marker-pin">{{ group.items[0].category.glyph }}</span>
-            <span v-if="group.items.length > 1" class="marker-count">{{ group.items.length }}</span>
+            <span class="marker-pin">
+              {{ group.items.length > 1 ? group.items.length : group.items[0].category.glyph }}
+            </span>
           </button>
 
           <div
@@ -769,28 +805,23 @@ function statusClass(status) {
       0 0 0 3px rgb(245 159 0 / 35%),
       0 3px 10px rgb(0 0 0 / 50%);
   }
+
+  &.is-multi::before {
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: #101824;
+    content: "";
+  }
+
+  &.is-group .marker-pin {
+    font-size: 10px;
+  }
 }
 
 .marker-pin {
-  pointer-events: none;
-}
-
-.marker-count {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  display: grid;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 3px;
-  border: 1px solid rgb(0 0 0 / 25%);
-  border-radius: 999px;
-  background: #fff;
-  color: #1f2d3d;
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1;
-  place-items: center;
+  position: relative;
+  z-index: 1;
   pointer-events: none;
 }
 
@@ -1122,17 +1153,28 @@ function statusClass(status) {
 }
 
 .act-tag {
+  display: inline-flex;
   flex: none;
+  gap: 3px;
+  align-items: center;
   align-self: flex-start;
   width: fit-content;
-  padding: 1px 5px;
-  border-radius: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
   background: #fff3e0;
   color: #b45309;
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
+
+  &::before {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+  }
 }
 
 .map-bubble .act-tag {
