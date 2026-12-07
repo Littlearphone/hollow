@@ -23,8 +23,21 @@ const result = ref(null)
 const viewMode = ref('list')
 const usageOpen = ref(false)
 const expanded = reactive(
-  Object.fromEntries(CATEGORIES.map((category) => [category.key, true])),
+  Object.fromEntries(CATEGORIES.map((category) => [category.key, false])),
 )
+const statusFilters = reactive({
+  已完成: true,
+  未完成: true,
+  疑似BUG: true,
+})
+
+function toggleStatus(status) {
+  statusFilters[status] = !statusFilters[status]
+}
+
+function visibleList(category) {
+  return result.value.lists[category.key].filter((item) => statusFilters[item.status])
+}
 
 watch(
   () => files.request?.id,
@@ -78,7 +91,7 @@ async function loadFile(request) {
 
     result.value = parseSilksongSaveText(text)
     for (const category of CATEGORIES) {
-      expanded[category.key] = true
+      expanded[category.key] = false
     }
     files.markLoaded('silksong', file.name)
   } catch (error) {
@@ -144,9 +157,30 @@ function statusClass(status) {
         <div v-if="viewMode === 'list'" class="result-meta-text">
           <span>共解析 {{ result.total }} 个收集品条目</span>
           <span class="legend">
-            <span class="status is-done">【已完成】</span>
-            <span class="status is-missing">【未完成】</span>
-            <span class="status is-bug">【疑似BUG】</span>
+            <button
+              type="button"
+              class="status is-done"
+              :class="{ 'is-off': !statusFilters['已完成'] }"
+              :aria-pressed="statusFilters['已完成']"
+              title="显示/隐藏已完成条目"
+              @click="toggleStatus('已完成')"
+            >【已完成】</button>
+            <button
+              type="button"
+              class="status is-missing"
+              :class="{ 'is-off': !statusFilters['未完成'] }"
+              :aria-pressed="statusFilters['未完成']"
+              title="显示/隐藏未完成条目"
+              @click="toggleStatus('未完成')"
+            >【未完成】</button>
+            <button
+              type="button"
+              class="status is-bug"
+              :class="{ 'is-off': !statusFilters['疑似BUG'] }"
+              :aria-pressed="statusFilters['疑似BUG']"
+              title="场景标记与存档状态不一致的条目，可能需要核对"
+              @click="toggleStatus('疑似BUG')"
+            >【疑似BUG】</button>
           </span>
         </div>
         <div class="result-actions">
@@ -207,7 +241,7 @@ function statusClass(status) {
             </svg>
           </button>
           <ol v-show="expanded[category.key]" class="item-list">
-            <li v-for="item in result.lists[category.key]" :key="item.cId">
+            <li v-for="item in visibleList(category)" :key="item.cId">
               <span
                 class="status"
                 :class="statusClass(item.status)"
@@ -322,6 +356,24 @@ function statusClass(status) {
   .legend {
     display: inline-flex;
     gap: 10px;
+
+    .status {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+
+      &.is-off {
+        opacity: 0.35;
+      }
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
   }
 
   &.is-map {

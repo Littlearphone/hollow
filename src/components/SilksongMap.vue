@@ -89,6 +89,7 @@ const FIXED_ANCHORS = [
   { point: [1432, 1389], radius: 12 }, // 深坞熔炉之女：蜇刺碎片、熔岩钟、扩容匣1
   { point: [1366, 735], radius: 10 }, // 圣堡工厂：机轮刃与旁边三个点
   { point: [388, 796], radius: 18 }, // 蚀阶小偷：五个点
+  { point: [2243, 468], radius: 18 }, // 跳蚤最终地：银针4、跳蚤卵、扩容袋4
 ]
 
 function fixedAnchorIndex(point) {
