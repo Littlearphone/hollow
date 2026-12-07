@@ -85,42 +85,13 @@ const markerGroups = computed(() => {
   const groups = new Map()
   for (const item of visibleItems.value) {
     const point = SILKSONG_MAP_POINTS[item.cId]
-    const pointKey = `${point[0].toFixed(1)},${point[1].toFixed(1)}`
-    const key = `${pointKey}:${item.category.key}`
+    // 只有完全同一点才聚合；相近但不同的位置保持独立，避免把色跳蚤和酒馆盒子合并。
+    const key = `${point[0].toFixed(1)},${point[1].toFixed(1)}`
     if (!groups.has(key)) {
-      groups.set(key, {
-        key,
-        pointKey,
-        point: [...point],
-        category: item.category,
-        items: [],
-      })
+      groups.set(key, { key, point: [...point], items: [] })
     }
     groups.get(key).items.push(item)
   }
-
-  const pointCounts = new Map()
-  for (const group of groups.values()) {
-    pointCounts.set(group.pointKey, (pointCounts.get(group.pointKey) || 0) + 1)
-  }
-
-  for (const group of groups.values()) {
-    const count = pointCounts.get(group.pointKey)
-    if (count < 2) {
-      group.offsetX = 0
-      group.offsetY = 0
-      continue
-    }
-    const siblings = [...groups.values()].filter(
-      (entry) => entry.pointKey === group.pointKey,
-    )
-    const index = siblings.indexOf(group)
-    const angle = -Math.PI / 2 + (Math.PI * 2 * index) / count
-    const radius = 16
-    group.offsetX = Math.cos(angle) * radius
-    group.offsetY = Math.sin(angle) * radius
-  }
-
   return [...groups.values()]
 })
 
@@ -324,18 +295,38 @@ function markerStyle(group) {
   const x =
     baseX.value +
     offset.x +
-    (group.point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value +
-    (group.offsetX || 0)
+    (group.point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value
   const y =
     baseY.value +
     offset.y +
-    (group.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value +
-    (group.offsetY || 0)
+    (group.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
   return {
     left: `${x}px`,
     top: `${y}px`,
-    background: group.category.color,
+    background: markerBackground(group),
   }
+}
+
+function markerCategories(group) {
+  const seen = new Set()
+  const categories = []
+  for (const item of group.items) {
+    if (seen.has(item.category.key)) continue
+    seen.add(item.category.key)
+    categories.push(item.category)
+  }
+  return categories
+}
+
+function markerBackground(group) {
+  const categories = markerCategories(group)
+  if (categories.length === 1) return categories[0].color
+  const step = 360 / categories.length
+  const stops = categories.map(
+    (category, index) =>
+      `${category.color} ${(index * step).toFixed(1)}deg ${((index + 1) * step).toFixed(1)}deg`,
+  )
+  return `conic-gradient(${stops.join(', ')})`
 }
 
 function groupLabel(group) {
@@ -344,7 +335,10 @@ function groupLabel(group) {
     const title = item.name || item.category.title
     return `${title}：${item.scene}，${item.status}`
   }
-  return `${group.category.title}：${group.items.length} 个未收集项目`
+  const categories = markerCategories(group)
+    .map((category) => category.title)
+    .join('、')
+  return `${group.items.length} 个未收集项目（${categories}）`
 }
 
 function selectGroup(group) {
@@ -436,6 +430,7 @@ function statusClass(status) {
               'is-bug': group.items.some((item) => item.status === '疑似BUG'),
               'is-active': selectedKey === group.key,
               'is-group': group.items.length > 1,
+              'is-multi': markerCategories(group).length > 1,
             }"
             :style="markerStyle(group)"
             :aria-label="groupLabel(group)"
@@ -816,6 +811,14 @@ function statusClass(status) {
     box-shadow:
       0 0 0 3px rgb(245 159 0 / 35%),
       0 3px 10px rgb(0 0 0 / 50%);
+  }
+
+  &.is-multi::before {
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    background: #101824;
+    content: "";
   }
 
   &.is-group .marker-pin {

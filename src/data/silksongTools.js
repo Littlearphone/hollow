@@ -1,7 +1,7 @@
 /**
  * 丝之歌工具（Tools）
  * 名称与 internalName 参考 Br3zzly/silksong-completionist（MIT）。
- * 工具不标地图点，避免与收集品图钉混在一起。
+ * 工具点位按 Mapgenie 的公开坐标换算；可在右侧栏按“工具”整体显示/隐藏。
  */
 export const SILKSONG_TOOLS = [
   {
@@ -11,6 +11,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 477899,
     act: 1,
   },
   {
@@ -20,6 +21,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478058,
     act: 1,
   },
   {
@@ -29,6 +31,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 477917,
     act: 1,
   },
   {
@@ -38,6 +41,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478365,
     act: 1,
   },
   {
@@ -47,6 +51,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478158,
     act: 1,
   },
   {
@@ -56,6 +61,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478604,
     act: 1,
   },
   {
@@ -65,6 +71,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479242,
     act: 2,
   },
   {
@@ -74,6 +81,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478964,
     act: 1,
   },
   {
@@ -83,6 +91,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479230,
     act: 2,
   },
   {
@@ -92,6 +101,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479497,
     act: 2,
   },
   {
@@ -101,6 +111,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478577,
     act: 2,
   },
   {
@@ -110,6 +121,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478725,
     act: 2,
   },
   {
@@ -119,6 +131,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478903,
     act: 2,
   },
   {
@@ -128,6 +141,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478937,
     act: 2,
   },
   {
@@ -137,6 +151,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479121,
     act: 2,
   },
   {
@@ -146,6 +161,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 477986,
     act: 1,
   },
   {
@@ -155,6 +171,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478025,
     act: 1,
   },
   {
@@ -164,6 +181,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478496,
     act: 1,
   },
   {
@@ -173,6 +191,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478496,
     act: 1,
   },
   {
@@ -182,6 +201,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479071,
     act: 2,
   },
   {
@@ -191,6 +211,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478255,
     act: 1,
   },
   {
@@ -200,6 +221,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 477918,
     act: 1,
   },
   {
@@ -209,6 +231,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 477935,
     act: 1,
   },
   {
@@ -218,6 +241,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478294,
     act: 1,
   },
   {
@@ -227,6 +251,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478607,
     act: 1,
   },
   {
@@ -236,6 +261,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478203,
     act: 1,
   },
   {
@@ -245,6 +271,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479070,
     act: 1,
   },
   {
@@ -254,6 +281,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478726,
     act: 2,
   },
   {
@@ -263,6 +291,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479182,
     act: 2,
   },
   {
@@ -272,6 +301,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478881,
     act: 2,
   },
   {
@@ -281,6 +311,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479254,
     act: 2,
   },
   {
@@ -290,6 +321,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478691,
     act: 2,
   },
   {
@@ -299,6 +331,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478947,
     act: 2,
   },
   {
@@ -308,6 +341,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479201,
     act: 2,
   },
   {
@@ -317,6 +351,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479224,
     act: 2,
   },
   {
@@ -326,6 +361,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478848,
     act: 2,
   },
   {
@@ -335,6 +371,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479133,
     act: 2,
   },
   {
@@ -344,6 +381,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479240,
     act: 2,
   },
   {
@@ -353,6 +391,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479156,
     act: 2,
   },
   {
@@ -362,6 +401,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479439,
     act: 2,
   },
   {
@@ -371,6 +411,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479466,
     act: 3,
   },
   {
@@ -380,6 +421,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 477851,
     act: 1,
   },
   {
@@ -389,6 +431,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 477848,
     act: 1,
   },
   {
@@ -398,6 +441,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 477841,
     act: 1,
   },
   {
@@ -407,6 +451,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 477946,
     act: 1,
   },
   {
@@ -416,6 +461,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478341,
     act: 1,
   },
   {
@@ -425,6 +471,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479081,
     act: 1,
   },
   {
@@ -434,6 +481,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479309,
     act: 1,
   },
   {
@@ -443,6 +491,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478727,
     act: 2,
   },
   {
@@ -452,6 +501,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478878,
     act: 2,
   },
   {
@@ -461,6 +511,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 479248,
     act: 2,
   },
   {
@@ -470,6 +521,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478216,
     act: 1,
   },
   {
@@ -479,6 +531,7 @@ export const SILKSONG_TOOLS = [
     scene: '工具',
     description: '',
     axis: '工具',
+    mapgenieId: 478525,
     act: 2,
   },
 ]
