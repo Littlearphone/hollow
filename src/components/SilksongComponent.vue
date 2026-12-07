@@ -225,7 +225,7 @@ function statusClass(status) {
             :title="expanded[category.key] ? '收起列表' : '展开列表'"
             @click="expanded[category.key] = !expanded[category.key]"
           >
-            <h3>
+            <h3 :style="{ color: category.color }">
               {{ category.title }}
               <span class="count">（{{ countText(category) }}）</span>
             </h3>

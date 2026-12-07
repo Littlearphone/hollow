@@ -609,17 +609,23 @@ function statusClass(status) {
             <button type="button" class="map-action" title="缩小" aria-label="缩小" :disabled="!canZoomOut" @click="zoomBy(1 / 1.3)">
               －
             </button>
-            <button type="button" class="map-action map-action--reset" @click="resetView">复位</button>
             <button
-              v-if="act3Count"
               type="button"
-              class="map-action map-action--act3"
-              :class="{ 'is-on': hideAct3 }"
-              :aria-pressed="hideAct3"
-              :title="hideAct3 ? '显示第三幕内容' : '隐藏第三幕内容'"
-              @click="toggleAct3"
+              class="map-action map-action--icon map-action--reset"
+              title="复位地图"
+              aria-label="复位地图"
+              @click="resetView"
             >
-              {{ hideAct3 ? '显示第三幕' : '隐藏第三幕' }}
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path
+                  d="M3 3v5h5M4.2 8.2A8.5 8.5 0 1 1 3.5 12"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
             </button>
             <button
               type="button"
@@ -649,6 +655,17 @@ function statusClass(status) {
                 />
                 <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7" />
               </svg>
+            </button>
+            <button
+              v-if="act3Count"
+              type="button"
+              class="map-action map-action--act3"
+              :class="{ 'is-on': hideAct3 }"
+              :aria-pressed="hideAct3"
+              :title="hideAct3 ? '显示第三幕内容' : '隐藏第三幕内容'"
+              @click="toggleAct3"
+            >
+              {{ hideAct3 ? '显示第三幕' : '隐藏第三幕' }}
             </button>
           </div>
         </div>
@@ -787,6 +804,7 @@ function statusClass(status) {
 }
 
 .map-action {
+  display: inline-grid;
   min-width: 34px;
   height: 34px;
   padding: 0 10px;
@@ -796,7 +814,9 @@ function statusClass(status) {
   color: #4b5563;
   font: inherit;
   font-size: 0.95rem;
+  line-height: 1;
   cursor: pointer;
+  place-items: center;
   transition:
     border-color 0.15s ease,
     color 0.15s ease,
@@ -824,7 +844,13 @@ function statusClass(status) {
   }
 
   &--reset {
-    font-size: 0.8rem;
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+  }
+
+  &--icon svg {
+    display: block;
   }
 }
 
@@ -1263,6 +1289,7 @@ function statusClass(status) {
   display: grid;
   width: 32px;
   min-width: 32px;
+  padding: 0;
   color: #5b6472;
   place-items: center;
 
