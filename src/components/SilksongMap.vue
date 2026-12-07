@@ -87,7 +87,7 @@ const markerGroups = computed(() => {
     const point = SILKSONG_MAP_POINTS[item.cId]
     let group = groups.find((entry) => {
       const distance = Math.hypot(entry.point[0] - point[0], entry.point[1] - point[1])
-      if (distance > 40) return false
+      if (distance > 8) return false
       // 完全同一点但场景说明不同，说明是“看起来重合”的不同地点，不能合并。
       if (distance <= 0.5 && entry.scene !== item.scene) return false
       return true
