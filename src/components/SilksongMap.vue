@@ -81,49 +81,66 @@ const visibleItems = computed(() =>
   ),
 )
 
+const FIXED_ANCHORS = [
+  { point: [607.9, 1355.4], radius: 20 }, // 骸底镇商人
+  { point: [1096.1, 1124.7], radius: 10 }, // 钟心镇商人 / 任务板
+  { point: [1591, 438.6], radius: 20 }, // 圣歌盟地商人 / 任务板
+]
+
+function fixedAnchorIndex(point) {
+  return FIXED_ANCHORS.findIndex(
+    (anchor) =>
+      Math.hypot(anchor.point[0] - point[0], anchor.point[1] - point[1]) <= anchor.radius,
+  )
+}
+
 const markerGroups = computed(() => {
   const groups = []
   for (const item of visibleItems.value) {
     const point = SILKSONG_MAP_POINTS[item.cId]
-    let group = groups.find((entry) => {
-      const distance = Math.hypot(entry.point[0] - point[0], entry.point[1] - point[1])
-      if (distance > 8) return false
-      // 完全同一点但场景说明不同，说明是“看起来重合”的不同地点，不能合并。
-      if (distance <= 0.5 && entry.scene !== item.scene) return false
-      return true
-    })
+    const anchorIndex = fixedAnchorIndex(point)
+    // 只有固定商贩/任务板锚点允许按小范围聚合；其它位置必须坐标完全相同。
+    const key = anchorIndex >= 0
+      ? `anchor:${anchorIndex}`
+      : `point:${point[0].toFixed(1)},${point[1].toFixed(1)}:${item.scene}`
+    let group = groups.find((entry) => entry.key === key)
     if (!group) {
-      group = { key: '', point: [...point], scene: item.scene, items: [] }
+      group = {
+        key,
+        point: anchorIndex >= 0 ? [...FIXED_ANCHORS[anchorIndex].point] : [...point],
+        anchorIndex,
+        items: [],
+      }
       groups.push(group)
     }
     group.items.push(item)
   }
 
-  const pointKeys = new Map()
+  const pointKeyCount = new Map()
   for (const group of groups) {
+    if (group.anchorIndex >= 0) continue
     const key = `${group.point[0].toFixed(1)},${group.point[1].toFixed(1)}`
-    if (!pointKeys.has(key)) pointKeys.set(key, [])
-    pointKeys.get(key).push(group)
+    pointKeyCount.set(key, (pointKeyCount.get(key) || 0) + 1)
   }
-  for (const siblings of pointKeys.values()) {
-    if (siblings.length < 2) {
-      siblings[0].offsetX = 0
-      siblings[0].offsetY = 0
+  const pointKeyIndex = new Map()
+  for (const group of groups) {
+    if (group.anchorIndex >= 0) {
+      group.offsetX = 0
+      group.offsetY = 0
       continue
     }
-    const radius = 16
-    siblings.forEach((group, index) => {
-      const angle = -Math.PI / 2 + (Math.PI * 2 * index) / siblings.length
-      group.offsetX = Math.cos(angle) * radius
-      group.offsetY = Math.sin(angle) * radius
-    })
-  }
-
-  for (const group of groups) {
-    group.key = group.items
-      .map((item) => item.cId)
-      .sort((a, b) => a - b)
-      .join(',')
+    const key = `${group.point[0].toFixed(1)},${group.point[1].toFixed(1)}`
+    const count = pointKeyCount.get(key) || 1
+    if (count < 2) {
+      group.offsetX = 0
+      group.offsetY = 0
+      continue
+    }
+    const index = pointKeyIndex.get(key) || 0
+    pointKeyIndex.set(key, index + 1)
+    const angle = -Math.PI / 2 + (Math.PI * 2 * index) / count
+    group.offsetX = Math.cos(angle) * 16
+    group.offsetY = Math.sin(angle) * 16
   }
   return groups
 })

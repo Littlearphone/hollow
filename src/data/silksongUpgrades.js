@@ -10,9 +10,9 @@ export const SILKSONG_SILK_HEARTS = [
 
 export const SILKSONG_NEEDLE_UPGRADES = [
   { cId: 611, name: '银针升级 1', scene: '钟心镇 · 击败黑寡妇后找针匠', description: '第一次银针升级。', min: 1 },
-  { cId: 612, name: '银针升级 2', scene: '钟心镇 · 苍白油 1', description: '需要第一个苍白油。', min: 2 },
-  { cId: 613, name: '银针升级 3', scene: '钟心镇 · 苍白油 2', description: '完成「纺络珍馐」后取得第二个苍白油。', min: 3 },
-  { cId: 614, name: '银针升级 4', scene: '钟心镇 · 苍白油 3', description: '收集全部跳蚤并在第三幕三个跳蚤小游戏中拿到第一名。', min: 4, act: 3 },
+  { cId: 612, name: '银针升级 2', scene: '低语书库 · 苍白油 1（推箱子房间）', description: '在低语书库推箱子解谜后，进入东侧房间取得第一个苍白油。', min: 2 },
+  { cId: 613, name: '银针升级 3', scene: '圣歌盟地 · 苍白油 2（纺络珍馐）', description: '完成「纺络珍馐」任务后取得第二个苍白油。', min: 3 },
+  { cId: 614, name: '银针升级 4', scene: '跳蚤最终地 · 苍白油 3（第三幕跳蚤小游戏）', description: '收集全部跳蚤后，在第三幕三个跳蚤小游戏中均拿到第一名。', min: 4, act: 3 },
 ]
 
 export const SILKSONG_TOOL_POUCH_UPGRADES = [
