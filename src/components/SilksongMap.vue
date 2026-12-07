@@ -82,17 +82,50 @@ const visibleItems = computed(() =>
 )
 
 const markerGroups = computed(() => {
-  const groups = new Map()
+  const groups = []
   for (const item of visibleItems.value) {
     const point = SILKSONG_MAP_POINTS[item.cId]
-    // 只有完全同一点才聚合；相近但不同的位置保持独立，避免把色跳蚤和酒馆盒子合并。
-    const key = `${point[0].toFixed(1)},${point[1].toFixed(1)}`
-    if (!groups.has(key)) {
-      groups.set(key, { key, point: [...point], items: [] })
+    let group = groups.find((entry) => {
+      const distance = Math.hypot(entry.point[0] - point[0], entry.point[1] - point[1])
+      if (distance > 20) return false
+      // 完全同一点但场景说明不同，说明是“看起来重合”的不同地点，不能合并。
+      if (distance <= 0.5 && entry.scene !== item.scene) return false
+      return true
+    })
+    if (!group) {
+      group = { key: '', point: [...point], scene: item.scene, items: [] }
+      groups.push(group)
     }
-    groups.get(key).items.push(item)
+    group.items.push(item)
   }
-  return [...groups.values()]
+
+  const pointKeys = new Map()
+  for (const group of groups) {
+    const key = `${group.point[0].toFixed(1)},${group.point[1].toFixed(1)}`
+    if (!pointKeys.has(key)) pointKeys.set(key, [])
+    pointKeys.get(key).push(group)
+  }
+  for (const siblings of pointKeys.values()) {
+    if (siblings.length < 2) {
+      siblings[0].offsetX = 0
+      siblings[0].offsetY = 0
+      continue
+    }
+    const radius = 16
+    siblings.forEach((group, index) => {
+      const angle = -Math.PI / 2 + (Math.PI * 2 * index) / siblings.length
+      group.offsetX = Math.cos(angle) * radius
+      group.offsetY = Math.sin(angle) * radius
+    })
+  }
+
+  for (const group of groups) {
+    group.key = group.items
+      .map((item) => item.cId)
+      .sort((a, b) => a - b)
+      .join(',')
+  }
+  return groups
 })
 
 const selectedGroup = computed(
@@ -295,11 +328,13 @@ function markerStyle(group) {
   const x =
     baseX.value +
     offset.x +
-    (group.point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value
+    (group.point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value +
+    (group.offsetX || 0)
   const y =
     baseY.value +
     offset.y +
-    (group.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+    (group.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value +
+    (group.offsetY || 0)
   return {
     left: `${x}px`,
     top: `${y}px`,
@@ -322,10 +357,14 @@ function markerBackground(group) {
   const categories = markerCategories(group)
   if (categories.length === 1) return categories[0].color
   const step = 360 / categories.length
-  const stops = categories.map(
-    (category, index) =>
-      `${category.color} ${(index * step).toFixed(1)}deg ${((index + 1) * step).toFixed(1)}deg`,
-  )
+  const gap = 2
+  const stops = []
+  categories.forEach((category, index) => {
+    const start = index * step
+    const end = (index + 1) * step
+    stops.push(`${category.color} ${start + gap / 2}deg ${end - gap / 2}deg`)
+    stops.push(`#0b111b ${end - gap / 2}deg ${end + gap / 2}deg`)
+  })
   return `conic-gradient(${stops.join(', ')})`
 }
 

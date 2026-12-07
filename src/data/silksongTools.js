@@ -1,13 +1,13 @@
 /**
  * 丝之歌工具（Tools）
- * 名称与 internalName 参考 Br3zzly/silksong-completionist（MIT）。
- * 工具点位按 Mapgenie 的公开坐标换算；可在右侧栏按“工具”整体显示/隐藏。
+ * 名称、internalName 参考 Br3zzly/silksong-completionist（MIT）与中文维基。
  */
 export const SILKSONG_TOOLS = [
   {
     cId: 501,
     internalNames: ["Straight Pin"],
-    name: "Straight Pin",
+    name: "直针",
+    originalName: "Straight Pin",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -17,7 +17,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 502,
     internalNames: ["Tri Pin"],
-    name: "Threefold Pin",
+    name: "三重镖",
+    originalName: "Threefold Pin",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -27,7 +28,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 503,
     internalNames: ["Sting Shard"],
-    name: "Sting Shard",
+    name: "蜇刺碎片",
+    originalName: "Sting Shard",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -37,7 +39,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 504,
     internalNames: ["Tack"],
-    name: "Tacks",
+    name: "钉刺",
+    originalName: "Tacks",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -47,7 +50,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 505,
     internalNames: ["Harpoon"],
-    name: "Longpin",
+    name: "长针",
+    originalName: "Longpin",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -57,7 +61,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 506,
     internalNames: ["Curve Claws","Curve Claws Upgraded"],
-    name: "Curveclaw / Curvesickle",
+    name: "弧爪 / 曲镰",
+    originalName: "Curveclaw / Curvesickle",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -67,7 +72,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 507,
     internalNames: ["Shakra Ring"],
-    name: "Throwing Ring",
+    name: "投掷环",
+    originalName: "Throwing Ring",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -77,7 +83,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 508,
     internalNames: ["Pimpilo"],
-    name: "Pimpillo",
+    name: "爆燃囊",
+    originalName: "Pimpillo",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -87,7 +94,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 509,
     internalNames: ["Conch Drill"],
-    name: "Conchcutter",
+    name: "螺切刃",
+    originalName: "Conchcutter",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -97,7 +105,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 510,
     internalNames: ["WebShot Forge","WebShot Architect","WebShot Weaver"],
-    name: "Silkshot",
+    name: "丝弹",
+    originalName: "Silkshot",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -107,7 +116,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 511,
     internalNames: ["Screw Attack"],
-    name: "Delver's Drill",
+    name: "掘洞钻",
+    originalName: "Delver's Drill",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -117,7 +127,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 512,
     internalNames: ["Cogwork Saw"],
-    name: "Cogwork Wheel",
+    name: "机轮刃",
+    originalName: "Cogwork Wheel",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -127,7 +138,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 513,
     internalNames: ["Cogwork Flier"],
-    name: "Cogfly",
+    name: "齿轮蜂",
+    originalName: "Cogfly",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -137,7 +149,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 514,
     internalNames: ["Rosary Cannon"],
-    name: "Rosary Cannon",
+    name: "念珠炮",
+    originalName: "Rosary Cannon",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -147,7 +160,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 515,
     internalNames: ["Lightning Rod"],
-    name: "Voltvessels",
+    name: "电枢球",
+    originalName: "Voltvessels",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -157,7 +171,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 516,
     internalNames: ["Flintstone"],
-    name: "Flintslate",
+    name: "燧石板",
+    originalName: "Flintslate",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -167,7 +182,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 517,
     internalNames: ["Flea Brew"],
-    name: "Flea Brew",
+    name: "跳蚤秘酿",
+    originalName: "Flea Brew",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -177,7 +193,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 518,
     internalNames: ["Lifeblood Syringe"],
-    name: "Plasmium Phial",
+    name: "生质液瓶",
+    originalName: "Plasmium Phial",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -187,7 +204,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 519,
     internalNames: ["Extractor"],
-    name: "Needle Phial",
+    name: "储液针管",
+    originalName: "Needle Phial",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -197,7 +215,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 520,
     internalNames: ["Silk Snare"],
-    name: "Snare Setter",
+    name: "陷阱设置器",
+    originalName: "Snare Setter",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -207,7 +226,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 521,
     internalNames: ["Mosscreep Tool 1","Mosscreep Tool 2"],
-    name: "Druid's Eye / Druid's Eyes",
+    name: "德鲁伊之眼 / 双瞳",
+    originalName: "Druid's Eye / Druid's Eyes",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -217,7 +237,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 522,
     internalNames: ["Lava Charm"],
-    name: "Magma Bell",
+    name: "熔岩钟",
+    originalName: "Magma Bell",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -227,7 +248,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 523,
     internalNames: ["Bell Bind"],
-    name: "Warding Bell",
+    name: "护佑钟",
+    originalName: "Warding Bell",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -237,7 +259,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 524,
     internalNames: ["Poison Pouch"],
-    name: "Pollip Pouch",
+    name: "花芯囊",
+    originalName: "Pollip Pouch",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -247,7 +270,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 525,
     internalNames: ["Fractured Mask"],
-    name: "Fractured Mask",
+    name: "碎面甲",
+    originalName: "Fractured Mask",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -257,7 +281,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 526,
     internalNames: ["Multibind"],
-    name: "Multibinder",
+    name: "多重缚丝器",
+    originalName: "Multibinder",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -267,7 +292,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 527,
     internalNames: ["White Ring"],
-    name: "Weavelight",
+    name: "织光仪",
+    originalName: "Weavelight",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -277,7 +303,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 528,
     internalNames: ["Brolly Spike"],
-    name: "Sawtooth Circlet",
+    name: "锯齿环",
+    originalName: "Sawtooth Circlet",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -287,7 +314,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 529,
     internalNames: ["Quickbind"],
-    name: "Injector Band",
+    name: "注丝套针",
+    originalName: "Injector Band",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -297,7 +325,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 530,
     internalNames: ["Spool Extender"],
-    name: "Spool Extender",
+    name: "储丝延展器",
+    originalName: "Spool Extender",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -307,7 +336,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 531,
     internalNames: ["Reserve Bind"],
-    name: "Reserve Bind",
+    name: "储备缚丝",
+    originalName: "Reserve Bind",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -317,7 +347,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 532,
     internalNames: ["Dazzle Bind","Dazzle Bind Upgraded"],
-    name: "Claw Mirror / Claw Mirrors",
+    name: "爪镜",
+    originalName: "Claw Mirror / Claw Mirrors",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -327,7 +358,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 533,
     internalNames: ["Revenge Crystal"],
-    name: "Memory Crystal",
+    name: "记忆水晶",
+    originalName: "Memory Crystal",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -337,7 +369,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 534,
     internalNames: ["Thief Claw"],
-    name: "Snitch Pick",
+    name: "窃贼爪",
+    originalName: "Snitch Pick",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -347,7 +380,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 535,
     internalNames: ["Zap Imbuement"],
-    name: "Volt Filament",
+    name: "伏特丝",
+    originalName: "Volt Filament",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -357,7 +391,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 536,
     internalNames: ["Quick Sling"],
-    name: "Quick Sling",
+    name: "迅捷投索",
+    originalName: "Quick Sling",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -367,7 +402,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 537,
     internalNames: ["Maggot Charm"],
-    name: "Wreath of Purity",
+    name: "纯净花环",
+    originalName: "Wreath of Purity",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -377,7 +413,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 538,
     internalNames: ["Longneedle"],
-    name: "Longclaw",
+    name: "长爪",
+    originalName: "Longclaw",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -387,7 +424,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 539,
     internalNames: ["Wisp Lantern"],
-    name: "Wispfire Latern",
+    name: "幽火灯笼",
+    originalName: "Wispfire Latern",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -397,7 +435,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 540,
     internalNames: ["Flea Charm"],
-    name: "Egg of Flealia",
+    name: "跳蚤卵",
+    originalName: "Egg of Flealia",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -407,7 +446,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 541,
     internalNames: ["Pinstress Tool"],
-    name: "Pin Badge",
+    name: "针徽",
+    originalName: "Pin Badge",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -417,7 +457,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 542,
     internalNames: ["Compass"],
-    name: "Compass",
+    name: "指南针",
+    originalName: "Compass",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -427,7 +468,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 543,
     internalNames: ["Bone Necklace"],
-    name: "Shard Pendant",
+    name: "骨项链",
+    originalName: "Shard Pendant",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -437,7 +479,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 544,
     internalNames: ["Rosary Magnet"],
-    name: "Magnetite Brooch",
+    name: "磁石胸针",
+    originalName: "Magnetite Brooch",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -447,7 +490,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 545,
     internalNames: ["Weighted Anklet"],
-    name: "Weighted Belt",
+    name: "负重环带",
+    originalName: "Weighted Belt",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -457,7 +501,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 546,
     internalNames: ["Barbed Wire"],
-    name: "Barbed Bracelet",
+    name: "荆棘手环",
+    originalName: "Barbed Bracelet",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -467,7 +512,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 547,
     internalNames: ["Dead Mans Purse","Shell Satchel"],
-    name: "Dead Bug's Purse / Shell Satchel",
+    name: "虫尸钱包 / 贝壳挎包",
+    originalName: "Dead Bug's Purse / Shell Satchel",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -477,7 +523,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 548,
     internalNames: ["Magnetite Dice"],
-    name: "Magnetite Dice",
+    name: "磁石骰子",
+    originalName: "Magnetite Dice",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -487,7 +534,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 549,
     internalNames: ["Scuttlebrace"],
-    name: "Scuttlebrace",
+    name: "疾行护腕",
+    originalName: "Scuttlebrace",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -497,7 +545,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 550,
     internalNames: ["Wallcling"],
-    name: "Ascendant's Grip",
+    name: "登极握爪",
+    originalName: "Ascendant's Grip",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -507,7 +556,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 551,
     internalNames: ["Musician Charm"],
-    name: "Spider Strings",
+    name: "蜘蛛丝弦",
+    originalName: "Spider Strings",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -517,7 +567,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 552,
     internalNames: ["Sprintmaster"],
-    name: "Silkspeed Anklets",
+    name: "丝速脚环",
+    originalName: "Silkspeed Anklets",
     scene: '工具',
     description: '',
     axis: '工具',
@@ -527,7 +578,8 @@ export const SILKSONG_TOOLS = [
   {
     cId: 553,
     internalNames: ["Thief Charm"],
-    name: "Thief's Mark",
+    name: "盗贼印记",
+    originalName: "Thief's Mark",
     scene: '工具',
     description: '',
     axis: '工具',

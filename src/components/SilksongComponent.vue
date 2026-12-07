@@ -561,6 +561,7 @@ function statusClass(status) {
 .item-name {
   margin-right: 6px;
   color: #1f2d3d;
+  font-weight: 400;
 }
 
 .item-location {
