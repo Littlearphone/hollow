@@ -83,7 +83,8 @@ const visibleItems = computed(() =>
 
 const FIXED_ANCHORS = [
   { point: [607.9, 1355.4], radius: 20 }, // 骸底镇商人
-  { point: [1096.1, 1124.7], radius: 10 }, // 钟心镇商人 / 任务板
+  { point: [1096.1, 1124.7], radius: 30 }, // 钟心镇商人 / 任务板
+  { point: [1518.6, 1040.4], radius: 12 }, // 灰沼酒馆：扩容袋3 + 中途酒馆盒子
   { point: [1591, 438.6], radius: 20 }, // 圣歌盟地商人 / 任务板
 ]
 
