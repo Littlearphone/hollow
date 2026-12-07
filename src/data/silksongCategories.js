@@ -126,7 +126,7 @@ export const SILKSONG_CATEGORIES = [
     type: 15,
     title: '工具',
     glyph: '具',
-    color: '#111111',
+    color: '#e83e8c',
     soft: '#eceff1',
     map: false,
   },
