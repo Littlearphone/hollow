@@ -24,7 +24,6 @@ const props = defineProps({
 
 const MIN_SCALE = 0.2
 const MAX_SCALE = 6
-const OVERSCROLL = 200
 const MAP_ASPECT = SILKSONG_MAP_WIDTH / SILKSONG_MAP_HEIGHT
 
 const stageRef = ref()
@@ -184,8 +183,17 @@ function clampOffsets() {
   const scaledHeight = mapBaseHeight.value * scale.value
   const freeX = stageSize.width - scaledWidth
   const freeY = stageSize.height - scaledHeight
-  offset.x = clamp(offset.x, Math.min(0, freeX) - OVERSCROLL, Math.max(0, freeX) + OVERSCROLL)
-  offset.y = clamp(offset.y, Math.min(0, freeY) - OVERSCROLL, Math.max(0, freeY) + OVERSCROLL)
+  // 允许整张地图被拖出视口；左右/上下都保留一屏的可拖范围。
+  offset.x = clamp(
+    offset.x,
+    Math.min(0, freeX) - stageSize.width,
+    Math.max(0, freeX) + stageSize.width,
+  )
+  offset.y = clamp(
+    offset.y,
+    Math.min(0, freeY) - stageSize.height,
+    Math.max(0, freeY) + stageSize.height,
+  )
 }
 
 function zoomAt(factor, clientX, clientY) {
@@ -431,11 +439,10 @@ function statusClass(status) {
                   }}
                 </strong>
                 <span
-                  v-if="selectedGroup.items.length === 1"
-                  class="bubble-status"
-                  :class="statusClass(selectedGroup.items[0].status)"
+                  v-if="selectedGroup.items.length === 1 && selectedGroup.items[0].status === '疑似BUG'"
+                  class="bubble-status is-bug"
                 >
-                  {{ selectedGroup.items[0].status }}
+                  疑似BUG
                 </span>
                 <span
                   v-if="selectedGroup.items.length === 1 && selectedGroup.items[0].act === 3"
@@ -469,8 +476,11 @@ function statusClass(status) {
                 <div class="bubble-item-body">
                   <div class="bubble-item-title">
                     <strong>{{ item.name || item.category.title }}</strong>
-                    <span class="bubble-status" :class="statusClass(item.status)">
-                      {{ item.status }}
+                    <span
+                      v-if="item.status === '疑似BUG'"
+                      class="bubble-status is-bug"
+                    >
+                      疑似BUG
                     </span>
                     <span v-if="item.act === 3" class="act-tag">第三幕</span>
                   </div>
@@ -1113,6 +1123,8 @@ function statusClass(status) {
 
 .act-tag {
   flex: none;
+  align-self: flex-start;
+  width: fit-content;
   padding: 1px 5px;
   border-radius: 4px;
   background: #fff3e0;
@@ -1121,6 +1133,12 @@ function statusClass(status) {
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
+}
+
+.map-bubble .act-tag {
+  align-self: flex-start;
+  background: rgb(255 179 71 / 14%);
+  color: #ffd8a8;
 }
 
 .act3-note {
