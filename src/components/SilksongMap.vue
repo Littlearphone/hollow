@@ -45,6 +45,7 @@ const scale = ref(1)
 const offset = reactive({ x: 0, y: 0 })
 const dragging = ref(false)
 const selectedKey = ref(null)
+const selectedExchange = ref(null)
 const imageLoaded = ref(false)
 
 const activeKeys = ref(new Set(SILKSONG_CATEGORIES.map((category) => category.key)))
@@ -92,6 +93,27 @@ const FIXED_ANCHORS = [
   { point: [2243, 468], radius: 18 }, // 跳蚤最终地：银针4、跳蚤卵、扩容袋4
   { point: [1433, 1185], radius: 10 }, // 灰沼商人：弧爪 + 碎面甲
   { point: [1495, 583], radius: 8 }, // 爪镜 + 双生爪镜
+]
+
+const SILKSHOT_EXCHANGES = [
+  {
+    key: 'fay',
+    name: '费耶山 · 山顶长椅旁工作台',
+    point: [557.8, 222.7],
+    description: '修复为原版丝弹：穿透射击，携带 8 发。三选一，只能获得这一种。',
+  },
+  {
+    key: 'forge',
+    name: '深坞 · 熔炉之女',
+    point: [1424, 1379.6],
+    description: '改造为炮弹丝弹：单发高速弹丸，携带 15 发。三选一，只能获得这一种。',
+  },
+  {
+    key: 'architect',
+    name: '圣堡工厂 · 第十二席建筑师',
+    point: [1369.6, 722.5],
+    description: '改造为三发丝弹：三连发，携带 12 发。三选一，只能获得这一种。',
+  },
 ]
 
 function fixedAnchorIndex(point) {
@@ -347,6 +369,19 @@ function onKeydown(event) {
   if (event.key === 'Escape') closeBubble()
 }
 
+function exchangeStyle(exchange) {
+  if (stageSize.width === 0) return { display: 'none' }
+  const x =
+    baseX.value +
+    offset.x +
+    (exchange.point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value
+  const y =
+    baseY.value +
+    offset.y +
+    (exchange.point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+  return { left: `${x}px`, top: `${y}px` }
+}
+
 function markerStyle(group) {
   if (stageSize.width === 0) return { display: 'none' }
   const x =
@@ -406,10 +441,16 @@ function groupLabel(group) {
 
 function selectGroup(group) {
   selectedKey.value = group.key
+  selectedExchange.value = null
 }
 
 function closeBubble() {
   selectedKey.value = null
+}
+
+function selectExchange(exchange) {
+  selectedKey.value = null
+  selectedExchange.value = exchange
 }
 
 function toggleCategory(key) {
@@ -434,6 +475,7 @@ function showAll() {
 function hideAll() {
   activeKeys.value = new Set()
   selectedKey.value = null
+  selectedExchange.value = null
 }
 
 function toggleAll() {
@@ -513,6 +555,35 @@ function statusClass(status) {
             </span>
           </button>
 
+          <template v-if="activeKeys.has('tool')">
+            <button
+              v-for="exchange in SILKSHOT_EXCHANGES"
+              :key="exchange.key"
+              type="button"
+              class="map-marker map-marker--exchange"
+              :style="exchangeStyle(exchange)"
+              :title="`丝弹兑换点：${exchange.name}。${exchange.description}`"
+              :aria-label="`丝弹兑换点：${exchange.name}。${exchange.description}`"
+              @pointerdown.stop
+              @click.stop="selectExchange(exchange)"
+            >
+              <span class="marker-pin">换</span>
+            </button>
+          </template>
+
+          <div
+            v-if="selectedExchange"
+            class="exchange-card"
+            @pointerdown.stop
+            @click.stop
+          >
+            <button type="button" class="exchange-close" title="关闭" aria-label="关闭" @click="selectedExchange = null">
+              ×
+            </button>
+            <strong>丝弹兑换点 · 三选一</strong>
+            <h4>{{ selectedExchange.name }}</h4>
+            <p>{{ selectedExchange.description }}</p>
+          </div>
           <div
             v-if="selectedGroup"
             class="map-bubble"
@@ -963,6 +1034,63 @@ function statusClass(status) {
   position: relative;
   z-index: 1;
   pointer-events: none;
+}
+
+.map-marker--exchange {
+  width: 22px;
+  height: 22px;
+  border: 2px dashed #0b7285;
+  background: #f8fdfd;
+  color: #0b7285;
+  font-size: 10px;
+  font-weight: 700;
+  z-index: 4;
+}
+
+.exchange-card {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  z-index: 15;
+  width: 285px;
+  padding: 12px 30px 12px 14px;
+  border: 1px solid #d7e3e6;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 97%);
+  box-shadow: 0 10px 26px rgb(15 23 42 / 18%);
+  color: #334155;
+
+  strong {
+    color: #0b7285;
+    font-size: 0.72rem;
+  }
+
+  h4 {
+    margin: 4px 0 5px;
+    font-size: 0.84rem;
+  }
+
+  p {
+    margin: 0;
+    color: #5b6472;
+    font-size: 0.74rem;
+    line-height: 1.5;
+  }
+}
+
+.exchange-close {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 .map-bubble {

@@ -253,6 +253,7 @@ function statusClass(status) {
                 <template v-else>{{ item.scene }}</template>
                 <span v-if="item.act === 3" class="act-tag">第三幕</span>
                 <span v-if="item.mapUnavailable" class="no-map-tag">无地图点</span>
+                <span v-if="item.description" class="item-desc">{{ item.description }}</span>
               </span>
             </li>
           </ol>
@@ -608,6 +609,14 @@ function statusClass(status) {
 
 .scene {
   word-break: break-word;
+}
+
+.item-desc {
+  display: block;
+  margin-top: 3px;
+  color: #8a94a6;
+  font-size: 0.74rem;
+  line-height: 1.45;
 }
 
 .item-name {
