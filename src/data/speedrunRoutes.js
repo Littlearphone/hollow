@@ -1,3 +1,5 @@
+import { SPEEDRUN_VIA } from './speedrunPath.js'
+
 /**
  * 5 小时速通路线（示意版）。
  * 坐标为当前裁剪地图 2562 x 1832 下的位置；后续可按实际路线继续校准。
@@ -8,7 +10,7 @@ export const SPEEDRUN_STEPS = {
     title: '苔穴起点',
     area: '苔穴',
     type: 'start',
-    point: [340, 1610],
+    point: [531.5, 1451],
     tips: ['开局正常走苔穴，优先拿丝之矛。', '不必清空小怪，保持移动。'],
   },
   boneBottom: {
@@ -88,7 +90,7 @@ export const SPEEDRUN_STEPS = {
     title: '远野车站',
     area: '远野',
     type: 'station',
-    point: [1815, 1390],
+    point: [1846, 1335],
     tips: ['打完第四圣咏团后从远野车站坐钟道回钟心镇。', '车站和钟道互通，别直接往左跑。'],
   },
   bellhartStation: {
@@ -96,7 +98,7 @@ export const SPEEDRUN_STEPS = {
     title: '钟心镇车站',
     area: '钟心镇',
     type: 'station',
-    point: [1112, 1118],
+    point: [1095, 1101],
     tips: ['下车后先处理钟心镇的黑寡妇和织忆弦针。', '车站也是后面回钟心镇升级的落点。'],
   },
   bellhartStationReturn: {
@@ -104,7 +106,7 @@ export const SPEEDRUN_STEPS = {
     title: '钟心镇车站',
     area: '钟心镇',
     type: 'station',
-    point: [1112, 1138],
+    point: [1095, 1118],
     tips: ['拿完苍白油后回钟心镇升级，再从这里坐钟道回圣堡。'],
   },
   cityStation: {
@@ -112,7 +114,7 @@ export const SPEEDRUN_STEPS = {
     title: '圣堡车站',
     area: '圣堡',
     type: 'station',
-    point: [1500, 500],
+    point: [1478, 614],
     tips: ['从钟心镇坐钟道回圣堡，出站后往高庭方向走。'],
   },
   sinner: {
@@ -236,27 +238,7 @@ const GATE_ROUTE = [
 ]
 
 
-const SEGMENT_VIA = {
-  'start>boneBottom': [[430, 1560], [520, 1470]],
-  'boneBottom>dash': [[760, 1380], [990, 1425], [1210, 1410]],
-  'dash>fourthChorus': [[1510, 1340], [1690, 1385]],
-  'fourthChorus>farFieldsStation': [[1830, 1402]],
-  'bellhartStation>bellhart': [[1104, 1122]],
-  'bellhart>cling': [[1000, 1090], [900, 1025]],
-  'cling>widow': [[890, 995], [1000, 1040]],
-  'widow>mist': [[1200, 1000], [1390, 940], [1515, 884]],
-  'mist>phantom': [[1600, 840]],
-  'phantom>cogwork': [[1700, 700], [1560, 580], [1400, 480]],
-  'cogwork>trobbio': [[1350, 480], [1445, 548]],
-  'trobbio>clawline': [[1445, 650], [1370, 742]],
-  'clawline>upgrade': [[1250, 850], [1170, 980]],
-  'cityStation>highHalls': [[1480, 560], [1400, 490], [1300, 445]],
-  'highHalls>cradle': [[1260, 330], [1350, 240]],
-  'cradle>end': [[1340, 140]],
-  'widow>sinner': [[1200, 1000], [1400, 960], [1700, 940], [1880, 944]],
-  'sinner>lastJudge': [[1800, 900], [1600, 850], [1300, 800], [1000, 780], [800, 780]],
-  'lastJudge>cogwork': [[820, 720], [1000, 650], [1150, 550], [1250, 480]],
-}
+const MAZE_SEGMENTS = new Set(['mist>phantom'])
 
 const STATION_JUMPS = new Set([
   'farFieldsStation>bellhartStation',
@@ -279,9 +261,10 @@ function createRoute(id, name, color, steps) {
       return {
         from,
         to,
-        via: SEGMENT_VIA[key] || [],
+        via: SPEEDRUN_VIA[key] || [],
         backtrack: BACKTRACK_SEGMENTS.has(key),
         stationJump: STATION_JUMPS.has(key),
+        special: MAZE_SEGMENTS.has(key),
       }
     }),
   }

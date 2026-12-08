@@ -15,6 +15,9 @@ const selectedStepId = ref(null)
 const stageRef = ref(null)
 const stageSize = reactive({ width: 0, height: 0 })
 const offset = reactive({ x: 0, y: 0 })
+const scale = ref(1)
+const MIN_SCALE = 0.6
+const MAX_SCALE = 3.2
 let panState = null
 
 const MAP_ASPECT = SILKSONG_MAP_WIDTH / SILKSONG_MAP_HEIGHT
@@ -22,7 +25,7 @@ const canvasHeight = computed(() => stageSize.width / MAP_ASPECT)
 const canvasStyle = computed(() => ({
   width: `${stageSize.width}px`,
   height: `${canvasHeight.value}px`,
-  transform: `translate(${offset.x}px, ${offset.y}px)`,
+  transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale.value})`,
 }))
 
 function onPanDown(event) {
@@ -39,6 +42,32 @@ function onPanMove(event) {
 
 function onPanUp() {
   panState = null
+}
+
+function zoomAt(factor, clientX, clientY) {
+  const next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale.value * factor))
+  if (next === scale.value) return
+  const rect = stageRef.value.getBoundingClientRect()
+  const x = clientX - rect.left
+  const y = clientY - rect.top
+  offset.x = x - (x - offset.x) * (next / scale.value)
+  offset.y = y - (y - offset.y) * (next / scale.value)
+  scale.value = next
+}
+
+function zoomBy(factor) {
+  const rect = stageRef.value.getBoundingClientRect()
+  zoomAt(factor, rect.left + rect.width / 2, rect.top + rect.height / 2)
+}
+
+function onWheel(event) {
+  zoomAt(event.deltaY < 0 ? 1.15 : 1 / 1.15, event.clientX, event.clientY)
+}
+
+function resetView() {
+  scale.value = 1
+  offset.x = 0
+  offset.y = 0
 }
 
 let resizeObserver
@@ -140,7 +169,7 @@ function segmentPath(segment, index) {
   const [x1, y1] = segment.fromPoint
   const [x2, y2] = segment.toPoint
   const via = segment.via || []
-  if (segment.stationJump || via.length) {
+  if (segment.stationJump || segment.special || via.length) {
     const points = [[x1, y1], ...via, [x2, y2]]
     return points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
   }
@@ -180,13 +209,17 @@ function selectStep(stepId) {
         <span><i class="legend-line is-backtrack" />回头</span>
         <span><b>?</b> 攻略</span>
         <span><i class="legend-station-dot" />车站</span>
-        <button type="button" class="map-reset" @click="offset.x = 0; offset.y = 0">复位</button>
+        <div class="map-zoom">
+          <button type="button" title="缩小" @click="zoomBy(1 / 1.2)">−</button>
+          <button type="button" class="zoom-value" title="复位" @click="resetView">{{ Math.round(scale * 100) }}%</button>
+          <button type="button" title="放大" @click="zoomBy(1.2)">+</button>
+        </div>
       </div>
     </div>
 
     <div class="speedrun-layout">
       <div class="speedrun-map-card">
-        <div ref="stageRef" class="speedrun-map-stage">
+        <div ref="stageRef" class="speedrun-map-stage" @wheel.prevent="onWheel">
           <div class="speedrun-map-canvas" :style="canvasStyle" @pointerdown="onPanDown" @pointermove="onPanMove" @pointerup="onPanUp" @pointercancel="onPanUp">
             <img :src="mapImage" alt="丝之歌速通路线地图" draggable="false" />
             <svg
@@ -214,7 +247,7 @@ function selectStep(stepId) {
                 :d="segmentPath(segment, index)"
                 fill="none"
                 :stroke="segment.route.color"
-                :stroke-dasharray="(segment.backtrack || segment.stationJump) ? '14 10' : '0'"
+                :stroke-dasharray="(segment.backtrack || segment.stationJump || segment.special) ? '14 10' : '0'"
                 :stroke-width="segment.backtrack ? 5 : 7"
                 :opacity="0.82"
                 stroke-linecap="round"
@@ -708,6 +741,38 @@ function selectStep(stepId) {
 
 .legend-note {
   margin-left: auto;
+}
+
+.map-zoom {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid #d7dbe2;
+  border-radius: 7px;
+  background: #fff;
+
+  button {
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #5b6472;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+
+    &:hover {
+      background: #f1f5f9;
+    }
+  }
+
+  .zoom-value {
+    width: 42px;
+    border-right: 1px solid #e2e6ed;
+    border-left: 1px solid #e2e6ed;
+    font-size: 0.68rem;
+  }
 }
 
 .map-reset {
