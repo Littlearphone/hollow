@@ -182,10 +182,7 @@ function statusClass(status) {
     <template v-if="result">
       <div class="result-meta" :class="{ 'is-map': viewMode === 'map' }">
         <div v-if="viewMode === 'list'" class="result-meta-text">
-          <span v-if="completionOnly">
-            100%核对：共 {{ completionTotal }} 个计分项
-            <em class="completion-hint">（不含额外收集与非计分工具）</em>
-          </span>
+          <span v-if="completionOnly">共 {{ completionTotal }} 个计分项</span>
           <span v-else>共解析 {{ result.total }} 个收集品条目</span>
           <span class="legend">
             <button
@@ -216,7 +213,6 @@ function statusClass(status) {
         </div>
         <div class="result-actions">
           <span v-if="viewMode === 'map'" class="map-usage-note">
-            {{ completionOnly ? '当前仅显示 100% 计分项。' : '' }}
             图钉为未收集点位，黄边为「疑似BUG」；点位按房间中心或已知坐标校准。
           </span>
           <button
@@ -258,6 +254,7 @@ function statusClass(status) {
           :key="category.key"
           class="show-card"
           :class="`type-${category.key}`"
+          :style="{ '--accent': category.color, '--soft': category.soft || '#f4f4f5' }"
         >
           <button
             type="button"
@@ -445,14 +442,8 @@ function statusClass(status) {
   line-height: 1.45;
 }
 
-.completion-hint {
-  color: #9aa3b2;
-  font-style: normal;
-  font-size: 0.72rem;
-}
-
 .completion-toggle {
-  padding: 5px 11px;
+  padding: 6px 12px;
   border: 1px solid #d7dbe2;
   border-radius: 9px;
   background: #fff;
@@ -463,7 +454,8 @@ function statusClass(status) {
   transition:
     border-color 0.15s ease,
     background-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 
   &:hover {
     border-color: royalblue;
@@ -471,9 +463,17 @@ function statusClass(status) {
   }
 
   &.is-active {
-    border-color: #b8cdf8;
-    background: #eff6ff;
-    color: #2563eb;
+    border-color: #1d4ed8;
+    background: #2563eb;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 18%);
+  }
+
+  &.is-active:hover {
+    border-color: #1e40af;
+    background: #1d4ed8;
+    color: #fff;
   }
 }
 
