@@ -1,7 +1,7 @@
 /**
  * 速通路线的房间级路径点。
  * 由 Pharloom 地图的房间连通数据生成：场景中心换算到当前裁剪地图坐标。
- * 车站跳转与迷瘴内部不生成固定路径，分别用虚线和“迷瘴”节点表示。
+ * 路径排除钟道、管道、商队等非步行连接；车站跳转与迷瘴内部另行虚线表示。
  */
 export const SPEEDRUN_VIA = {
   "start>boneBottom": [],
@@ -57,12 +57,7 @@ export const SPEEDRUN_VIA = {
       1345
     ]
   ],
-  "fourthChorus>farFieldsStation": [
-    [
-      1767.4,
-      1345
-    ]
-  ],
+  "fourthChorus>farFieldsStation": [],
   "bellhartStation>bellhart": [],
   "bellhart>cling": [
     [
@@ -153,8 +148,8 @@ export const SPEEDRUN_VIA = {
       685.2
     ],
     [
-      1478.5,
-      613.7
+      1480.1,
+      572.6
     ],
     [
       1415.7,
@@ -286,119 +281,52 @@ export const SPEEDRUN_VIA = {
       419.9
     ]
   ],
-  "highHalls>cradle": [
-    [
-      1204.4,
-      419.9
-    ],
-    [
-      1295.1,
-      413.7
-    ],
-    [
-      1302.3,
-      220.1
-    ],
-    [
-      1367,
-      155.7
-    ],
-    [
-      1292.3,
-      162.8
-    ]
-  ],
+  "highHalls>cradle": [],
   "cradle>end": [],
-  "widow>sinner": [
+  "widow>lastJudge": [
     [
-      1176.3,
-      1095.4
+      1040.5,
+      1122
     ],
     [
-      1266.9,
-      1116.8
+      960.8,
+      1093.9
     ],
     [
-      1289.8,
-      1061.4
+      877.5,
+      1089.9
     ],
     [
-      1336.1,
-      1029.8
+      812.6,
+      1114.3
     ],
     [
-      1396.6,
-      1054.7
+      762.4,
+      1072.1
     ],
     [
-      1457.3,
-      990.7
+      646.8,
+      1111.3
     ],
     [
-      1519.7,
-      1009.5
+      585.1,
+      1067.9
     ],
     [
-      1610.3,
-      971.1
+      593.9,
+      1027.3
     ],
     [
-      1688.4,
-      931.5
+      394.2,
+      1021.9
     ],
     [
-      1700.8,
-      868.8
+      519.5,
+      916.2
     ],
     [
-      1854,
-      869.3
-    ],
-    [
-      1564.4,
-      864.8
-    ]
-  ],
-  "sinner>lastJudge": [
-    [
-      1854,
-      869.3
-    ],
-    [
-      1700.8,
-      868.8
-    ],
-    [
-      1688.4,
-      931.5
-    ],
-    [
-      1610.3,
-      971.1
-    ],
-    [
-      1519.7,
-      1009.5
-    ],
-    [
-      1457.3,
-      990.7
-    ],
-    [
-      1396.6,
-      1054.7
-    ],
-    [
-      1467,
-      1088.4
-    ],
-    [
-      1388.1,
-      1120.8
-    ],
-    [
-      1266.9,
-      1116.8
+      609.5,
+      805.2
     ]
   ],
   "lastJudge>cogwork": [
@@ -475,11 +403,7 @@ export const SPEEDRUN_VIA_META = {
     ]
   },
   "fourthChorus>farFieldsStation": {
-    "path": [
-      "Bone_East_08",
-      "Bone_East_07",
-      "Bellway_03"
-    ]
+    "path": null
   },
   "bellhartStation>bellhart": {
     "path": [
@@ -529,7 +453,7 @@ export const SPEEDRUN_VIA_META = {
       "Organ_01",
       "Library_12",
       "Library_11",
-      "Bellway_City",
+      "Library_13",
       "Song_20",
       "Song_20b",
       "Song_25",
@@ -593,15 +517,7 @@ export const SPEEDRUN_VIA_META = {
     ]
   },
   "highHalls>cradle": {
-    "path": [
-      "Hang_06",
-      "Hang_07",
-      "Cog_Dancers",
-      "Song_Tower_01",
-      "Tube_Hub",
-      "Cradle_01",
-      "Cradle_02"
-    ]
+    "path": null
   },
   "cradle>end": {
     "path": [
@@ -609,38 +525,20 @@ export const SPEEDRUN_VIA_META = {
       "Cradle_03"
     ]
   },
-  "widow>sinner": {
+  "widow>lastJudge": {
     "path": [
       "Belltown",
-      "Belltown_06",
-      "Greymoor_08",
-      "Greymoor_07",
-      "Greymoor_06",
-      "Greymoor_05",
-      "Greymoor_04",
-      "Greymoor_03",
-      "Dust_01",
-      "Dust_02",
-      "Dust_05",
-      "Dust_06",
-      "Dust_11"
-    ]
-  },
-  "sinner>lastJudge": {
-    "path": [
-      "Dust_11",
-      "Dust_06",
-      "Dust_05",
-      "Dust_02",
-      "Dust_01",
-      "Greymoor_03",
-      "Greymoor_04",
-      "Greymoor_05",
-      "Bellway_04",
-      "Greymoor_16",
-      "Greymoor_08",
-      "greymoor_08_caravan",
-      "Room_Caravan_Spa",
+      "Belltown_07",
+      "Shellwood_01",
+      "Shellwood_02",
+      "Shellwood_16",
+      "Shellwood_03",
+      "Shellwood_04b",
+      "Shellwood_04c",
+      "Shellwood_08",
+      "Coral_19",
+      "Coral_03",
+      "Coral_32",
       "Coral_Judge_Arena"
     ]
   },

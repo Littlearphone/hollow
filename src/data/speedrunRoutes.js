@@ -39,11 +39,11 @@ export const SPEEDRUN_STEPS = {
   },
   bellhart: {
     id: 'bellhart',
-    title: '钟心镇 / 黑寡妇',
+    title: '钟心镇',
     area: '钟心镇',
-    type: 'boss',
+    type: 'area',
     point: [1096.1, 1124.7],
-    tips: ['击败黑寡妇后解锁织忆弦针。', '这里的椅子、车站和铁匠都值得顺手开。'],
+    tips: ['到达钟心镇，先不急着打黑寡妇。', '黑寡妇房间从甲木林右上角进入；还没拿爬墙就先上甲木林。'],
   },
   cling: {
     id: 'cling',
@@ -55,11 +55,11 @@ export const SPEEDRUN_STEPS = {
   },
   widow: {
     id: 'widow',
-    title: '织忆弦针',
+    title: '黑寡妇 / 织忆弦针',
     area: '钟心镇',
-    type: 'ability',
+    type: 'boss',
     point: [1099.2, 1067.7],
-    tips: ['黑寡妇掉落，后面迷瘴必须用。', '拿到后可以开始规划迷瘴快线。'],
+    tips: ['黑寡妇掉落织忆弦针，进圣堡大门必需。', '打完回钟心镇坐椅子/车站，再决定走迷瘴或蚀阶。'],
   },
   mist: {
     id: 'mist',
@@ -224,7 +224,6 @@ const GATE_ROUTE = [
   'bellhart',
   'cling',
   'widow',
-  'sinner',
   'lastJudge',
   'cogwork',
   'trobbio',
@@ -239,6 +238,7 @@ const GATE_ROUTE = [
 
 
 const MAZE_SEGMENTS = new Set(['mist>phantom'])
+const TUBE_SEGMENTS = new Set(['highHalls>cradle'])
 
 const STATION_JUMPS = new Set([
   'farFieldsStation>bellhartStation',
@@ -264,7 +264,7 @@ function createRoute(id, name, color, steps) {
         via: SPEEDRUN_VIA[key] || [],
         backtrack: BACKTRACK_SEGMENTS.has(key),
         stationJump: STATION_JUMPS.has(key),
-        special: MAZE_SEGMENTS.has(key),
+        special: MAZE_SEGMENTS.has(key) || TUBE_SEGMENTS.has(key),
       }
     }),
   }
