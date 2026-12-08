@@ -218,8 +218,22 @@ const selectedBelow = computed(() => {
   return y < stageSize.height / 2
 })
 
+const bubblePinned = computed(
+  () =>
+    Boolean(selectedGroup.value) &&
+    (selectedGroup.value.items.some((item) => item.notes?.length) ||
+      selectedGroup.value.items.length > 3),
+)
+
 const bubbleStyle = computed(() => {
   if (!selectedGroup.value) return {}
+  if (bubblePinned.value) {
+    return {
+      left: '12px',
+      top: '12px',
+      width: '300px',
+    }
+  }
   const point = selectedGroup.value.point
   const width = Math.min(286, Math.max(220, stageSize.width - 20))
   const x =
@@ -620,7 +634,7 @@ function statusClass(status) {
           <div
             v-if="selectedGroup"
             class="map-bubble"
-            :class="{ 'is-below': selectedBelow }"
+            :class="{ 'is-below': selectedBelow, 'is-pinned': bubblePinned }"
             :style="bubbleStyle"
             @pointerdown.stop
             @click.stop
@@ -669,7 +683,17 @@ function statusClass(status) {
             </div>
 
             <template v-if="selectedGroup.items.length === 1">
-              <p class="bubble-scene">
+              <div v-if="selectedGroup.items[0].notes?.length" class="bubble-notes">
+                <div
+                  v-for="note in selectedGroup.items[0].notes"
+                  :key="`${note.label}-${note.text}`"
+                  class="bubble-note"
+                >
+                  <span class="bubble-note-label">{{ note.label }}</span>
+                  <p class="bubble-note-text">{{ note.text }}</p>
+                </div>
+              </div>
+              <p v-else class="bubble-scene">
                 {{ selectedGroup.items[0].description || selectedGroup.items[0].scene }}
               </p>
             </template>
@@ -690,7 +714,17 @@ function statusClass(status) {
                     </span>
                     <span v-if="item.act === 3" class="act-tag">第三幕</span>
                   </div>
-                  <p class="bubble-scene">{{ item.description || item.scene }}</p>
+                  <div v-if="item.notes?.length" class="bubble-notes">
+                    <div
+                      v-for="note in item.notes"
+                      :key="`${note.label}-${note.text}`"
+                      class="bubble-note"
+                    >
+                      <span class="bubble-note-label">{{ note.label }}</span>
+                      <p class="bubble-note-text">{{ note.text }}</p>
+                    </div>
+                  </div>
+                  <p v-else class="bubble-scene">{{ item.description || item.scene }}</p>
                 </div>
               </div>
             </div>
@@ -1140,8 +1174,13 @@ function statusClass(status) {
 .map-bubble {
   position: absolute;
   z-index: 20;
+  width: max-content;
+  min-width: 230px;
+  max-width: 320px;
+  max-height: min(420px, 70vh);
   box-sizing: border-box;
   padding: 12px 14px;
+  overflow-y: auto;
   border: 1px solid rgb(255 255 255 / 16%);
   border-radius: 12px;
   background: rgb(16 22 32 / 96%);
@@ -1149,6 +1188,17 @@ function statusClass(status) {
   box-shadow: 0 14px 40px rgb(0 0 0 / 45%);
   transform: translate(-50%, calc(-100% - 16px));
   backdrop-filter: blur(10px);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 22%) transparent;
+
+  &::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgb(255 255 255 / 22%);
+  }
 
   &::after {
     position: absolute;
@@ -1169,6 +1219,15 @@ function statusClass(status) {
       bottom: auto;
       border-top: 0;
       border-bottom: 7px solid rgb(16 22 32 / 96%);
+    }
+  }
+
+  &.is-pinned {
+    max-height: calc(100% - 24px);
+    transform: none;
+
+    &::after {
+      display: none;
     }
   }
 }
@@ -1259,6 +1318,35 @@ function statusClass(status) {
   color: #dce6f5;
   font-size: 0.84rem;
   line-height: 1.55;
+}
+
+.bubble-notes {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.bubble-note {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 6%);
+}
+
+.bubble-note-label {
+  color: #8bd3dd;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bubble-note-text {
+  margin: 0;
+  color: #dce6f5;
+  font-size: 0.8rem;
+  line-height: 1.5;
 }
 
 .bubble-list {

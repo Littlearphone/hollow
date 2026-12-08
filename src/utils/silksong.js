@@ -357,6 +357,7 @@ function buildToolList(definitions, savedData) {
       name: item.name,
       scene: item.scene,
       description: item.description,
+      notes: item.notes || [],
       axis: item.axis,
       completion: item.completion !== false,
       status: obtained ? '已完成' : '未完成',

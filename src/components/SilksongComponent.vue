@@ -301,7 +301,13 @@ function statusClass(status) {
                 <template v-else>{{ item.scene }}</template>
                 <span v-if="item.act === 3" class="act-tag">第三幕</span>
                 <span v-if="item.mapUnavailable" class="no-map-tag">无地图点</span>
-                <span v-if="item.description" class="item-desc">{{ item.description }}</span>
+                <ul v-if="item.notes?.length" class="item-notes">
+                  <li v-for="note in item.notes" :key="`${note.label}-${note.text}`">
+                    <span class="item-note-label" :style="{ color: category.color }">{{ note.label }}</span>
+                    <span class="item-note-text">{{ note.text }}</span>
+                  </li>
+                </ul>
+                <span v-else-if="item.description" class="item-desc">{{ item.description }}</span>
               </span>
             </li>
           </ol>
@@ -700,6 +706,34 @@ function statusClass(status) {
   color: #8a94a6;
   font-size: 0.74rem;
   line-height: 1.45;
+}
+
+.item-notes {
+  display: grid;
+  gap: 4px;
+  margin: 5px 0 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #f8fafc;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 62px 1fr;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 0.74rem;
+    line-height: 1.5;
+  }
+}
+
+.item-note-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.item-note-text {
+  color: #5b6472;
 }
 
 .item-name {
