@@ -642,6 +642,18 @@ function statusClass(status) {
             @pointerdown.stop
             @click.stop
           >
+            <span v-if="bubbleSide" class="bubble-side-arrow" aria-hidden="true">
+              <svg viewBox="0 0 10 16" width="10" height="16">
+                <path
+                  d="M8 2 2 8l6 6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
             <div class="bubble-head">
               <span
                 class="bubble-glyph"
@@ -1307,6 +1319,24 @@ function statusClass(status) {
   color: #dce6f5;
   font-size: 0.84rem;
   line-height: 1.55;
+}
+
+.bubble-side-arrow {
+  position: absolute;
+  top: 50%;
+  left: -11px;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  color: #cbd5e1;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
+  place-items: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+
+  svg {
+    display: block;
+  }
 }
 
 .bubble-notes {
