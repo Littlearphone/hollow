@@ -141,6 +141,7 @@ const selectedStepStyle = computed(() => {
   return {
     left: `${(selectedStep.value.point[0] / SILKSONG_MAP_WIDTH) * 100}%`,
     top: `${(selectedStep.value.point[1] / SILKSONG_MAP_HEIGHT) * 100}%`,
+    '--pop-scale': 1 / scale.value,
   }
 })
 
@@ -162,6 +163,7 @@ function nodeStyle(step) {
   return {
     left: `${(step.point[0] / SILKSONG_MAP_WIDTH) * 100}%`,
     top: `${(step.point[1] / SILKSONG_MAP_HEIGHT) * 100}%`,
+    '--node-scale': 1 / scale.value,
   }
 }
 
@@ -471,14 +473,14 @@ function selectStep(stepId) {
   color: #fff;
   cursor: pointer;
   place-items: center;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--node-scale, 1));
   box-shadow: 0 2px 8px rgb(0 0 0 / 42%);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 
   &:hover,
   &.is-selected {
     z-index: 5;
-    transform: translate(-50%, -50%) scale(1.2);
+    transform: translate(-50%, -50%) scale(calc(var(--node-scale, 1) * 1.2));
     box-shadow: 0 0 0 4px rgb(255 255 255 / 28%), 0 4px 12px rgb(0 0 0 / 45%);
   }
 
@@ -528,10 +530,12 @@ function selectStep(stepId) {
   box-shadow: 0 14px 40px rgb(0 0 0 / 45%);
   color: #e8eef7;
   backdrop-filter: blur(10px);
-  transform: translate(-50%, calc(-100% - 16px));
+  transform: translate(-50%, calc(-100% - 16px)) scale(var(--pop-scale, 1));
+  transform-origin: 50% 100%;
 
   &.is-below {
-    transform: translate(-50%, 16px);
+    transform: translate(-50%, 16px) scale(var(--pop-scale, 1));
+    transform-origin: 50% 0;
   }
 
   &::after {
