@@ -36,6 +36,15 @@ function toggleStatus(status) {
   statusFilters[status] = !statusFilters[status]
 }
 
+function categorySoft(color) {
+  const value = color.replace('#', '')
+  const r = Number.parseInt(value.slice(0, 2), 16)
+  const g = Number.parseInt(value.slice(2, 4), 16)
+  const b = Number.parseInt(value.slice(4, 6), 16)
+  const mix = (channel) => Math.round(channel * 0.1 + 255 * 0.9)
+  return `rgb(${mix(r)} ${mix(g)} ${mix(b)})`
+}
+
 const visibleCategories = computed(() =>
   completionOnly.value
     ? CATEGORIES.filter((category) => category.completion !== false)
@@ -254,7 +263,7 @@ function statusClass(status) {
           :key="category.key"
           class="show-card"
           :class="`type-${category.key}`"
-          :style="{ '--accent': category.color, '--soft': category.soft || '#f4f4f5' }"
+          :style="{ '--accent': category.color, '--soft': categorySoft(category.color) }"
         >
           <button
             type="button"
