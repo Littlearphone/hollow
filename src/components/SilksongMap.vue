@@ -218,7 +218,7 @@ const selectedBelow = computed(() => {
   return y < stageSize.height / 2
 })
 
-const bubblePinned = computed(
+const bubbleSide = computed(
   () =>
     Boolean(selectedGroup.value) &&
     (selectedGroup.value.items.some((item) => item.notes?.length) ||
@@ -227,19 +227,22 @@ const bubblePinned = computed(
 
 const bubbleStyle = computed(() => {
   if (!selectedGroup.value) return {}
-  if (bubblePinned.value) {
-    return {
-      left: '12px',
-      top: '12px',
-      width: '300px',
-    }
-  }
   const point = selectedGroup.value.point
   const width = Math.min(286, Math.max(220, stageSize.width - 20))
   const x =
     baseX.value + offset.x + (point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value
   const y =
     baseY.value + offset.y + (point[1] / SILKSONG_MAP_HEIGHT) * mapBaseHeight.value * scale.value
+
+  if (bubbleSide.value) {
+    const cardWidth = 300
+    const left = Math.min(
+      Math.max(x + 22, 8),
+      Math.max(8, stageSize.width - cardWidth - 8),
+    )
+    return { left: `${left}px`, top: `${y}px`, width: `${cardWidth}px` }
+  }
+
   const half = width / 2
   const left = Math.min(
     Math.max(x, half + 8),
@@ -634,7 +637,7 @@ function statusClass(status) {
           <div
             v-if="selectedGroup"
             class="map-bubble"
-            :class="{ 'is-below': selectedBelow, 'is-pinned': bubblePinned }"
+            :class="{ 'is-below': selectedBelow, 'is-side': bubbleSide }"
             :style="bubbleStyle"
             @pointerdown.stop
             @click.stop
@@ -1177,10 +1180,8 @@ function statusClass(status) {
   width: max-content;
   min-width: 230px;
   max-width: 320px;
-  max-height: min(420px, 70vh);
   box-sizing: border-box;
   padding: 12px 14px;
-  overflow-y: auto;
   border: 1px solid rgb(255 255 255 / 16%);
   border-radius: 12px;
   background: rgb(16 22 32 / 96%);
@@ -1188,17 +1189,6 @@ function statusClass(status) {
   box-shadow: 0 14px 40px rgb(0 0 0 / 45%);
   transform: translate(-50%, calc(-100% - 16px));
   backdrop-filter: blur(10px);
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 22%) transparent;
-
-  &::-webkit-scrollbar {
-    width: 5px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: rgb(255 255 255 / 22%);
-  }
 
   &::after {
     position: absolute;
@@ -1222,9 +1212,8 @@ function statusClass(status) {
     }
   }
 
-  &.is-pinned {
-    max-height: calc(100% - 24px);
-    transform: none;
+  &.is-side {
+    transform: translate(0, -50%);
 
     &::after {
       display: none;
