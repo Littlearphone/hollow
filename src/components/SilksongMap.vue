@@ -225,6 +225,14 @@ const bubbleSide = computed(
       selectedGroup.value.items.length > 3),
 )
 
+const bubbleOnRight = computed(() => {
+  if (!selectedGroup.value) return false
+  const point = selectedGroup.value.point
+  const x =
+    baseX.value + offset.x + (point[0] / SILKSONG_MAP_WIDTH) * mapBaseWidth.value * scale.value
+  return x + 36 + 300 <= stageSize.width - 8
+})
+
 const bubbleStyle = computed(() => {
   if (!selectedGroup.value) return {}
   const point = selectedGroup.value.point
@@ -236,8 +244,9 @@ const bubbleStyle = computed(() => {
 
   if (bubbleSide.value) {
     const cardWidth = 300
+    const rawLeft = bubbleOnRight.value ? x + 36 : x - cardWidth - 36
     const left = Math.min(
-      Math.max(x + 22, 8),
+      Math.max(rawLeft, 8),
       Math.max(8, stageSize.width - cardWidth - 8),
     )
     return { left: `${left}px`, top: `${y}px`, width: `${cardWidth}px` }
@@ -637,23 +646,11 @@ function statusClass(status) {
           <div
             v-if="selectedGroup"
             class="map-bubble"
-            :class="{ 'is-below': selectedBelow, 'is-side': bubbleSide }"
+            :class="{ 'is-below': selectedBelow, 'is-side': bubbleSide, 'is-left': bubbleSide && !bubbleOnRight }"
             :style="bubbleStyle"
             @pointerdown.stop
             @click.stop
           >
-            <span v-if="bubbleSide" class="bubble-side-arrow" aria-hidden="true">
-              <svg viewBox="0 0 10 16" width="10" height="16">
-                <path
-                  d="M8 2 2 8l6 6"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </span>
             <div class="bubble-head">
               <span
                 class="bubble-glyph"
@@ -1207,7 +1204,7 @@ function statusClass(status) {
     bottom: -7px;
     left: 50%;
     border: 7px solid transparent;
-    border-top-color: rgb(16 22 32 / 96%);
+    border-top-color: #94a3b8;
     border-bottom: 0;
     content: "";
     transform: translateX(-50%);
@@ -1220,7 +1217,7 @@ function statusClass(status) {
       top: -7px;
       bottom: auto;
       border-top: 0;
-      border-bottom: 7px solid rgb(16 22 32 / 96%);
+      border-bottom: 7px solid #94a3b8;
     }
   }
 
@@ -1228,7 +1225,20 @@ function statusClass(status) {
     transform: translate(0, -50%);
 
     &::after {
-      display: none;
+      top: 50%;
+      bottom: auto;
+      left: -7px;
+      border: 7px solid transparent;
+      border-right: 7px solid #94a3b8;
+      border-left: 0;
+      transform: translateY(-50%);
+    }
+
+    &.is-left::after {
+      right: -7px;
+      left: auto;
+      border-right: 0;
+      border-left: 7px solid #94a3b8;
     }
   }
 }
@@ -1321,23 +1331,6 @@ function statusClass(status) {
   line-height: 1.55;
 }
 
-.bubble-side-arrow {
-  position: absolute;
-  top: 50%;
-  left: -11px;
-  display: grid;
-  width: 16px;
-  height: 16px;
-  color: #cbd5e1;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
-  place-items: center;
-  transform: translateY(-50%);
-  pointer-events: none;
-
-  svg {
-    display: block;
-  }
-}
 
 .bubble-notes {
   display: grid;
