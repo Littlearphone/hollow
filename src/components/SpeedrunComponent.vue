@@ -358,6 +358,7 @@ function selectStep(stepId) {
   gap: 10px;
   align-items: center;
   justify-content: space-between;
+  flex-direction: row-reverse;
   margin-bottom: 8px;
 }
 
@@ -742,7 +743,7 @@ function selectStep(stepId) {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
   min-height: 0;
   padding-right: 4px;
   overflow-y: auto;
@@ -761,18 +762,27 @@ function selectStep(stepId) {
 
 .step-row {
   display: flex;
-  gap: 6px;
+  width: 100%;
+  gap: 8px;
   align-items: center;
-  padding: 4px 6px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  padding: 6px 9px 6px 6px;
+  border: 1px solid #e2e6ed;
+  border-radius: 9px;
   background: #fff;
   color: #4b5563;
   font: inherit;
+  font-size: 0.78rem;
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 
-  &:hover,
+  &:hover {
+    border-color: #c9d3e3;
+    background: #f8fafc;
+  }
+
   &.is-selected {
     border-color: #b8cdf8;
     background: #f1f6ff;
@@ -782,8 +792,8 @@ function selectStep(stepId) {
 .step-number {
   display: grid;
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
   background: #eef2f7;
   color: #64748b;
