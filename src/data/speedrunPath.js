@@ -1,7 +1,7 @@
 /**
  * 速通路线的房间级路径点。
  * 由 Pharloom 地图的房间连通数据生成：场景中心换算到当前裁剪地图坐标。
- * 路径排除钟道、管道、商队等非步行连接；车站跳转与迷瘴内部另行虚线表示。
+ * 路径排除钟道、商队等非步行连接；车站跳转与迷瘴内部另行虚线表示。
  */
 export const SPEEDRUN_VIA = {
   "start>boneBottom": [],
@@ -57,7 +57,12 @@ export const SPEEDRUN_VIA = {
       1345
     ]
   ],
-  "fourthChorus>farFieldsStation": [],
+  "fourthChorus>farFieldsStation": [
+    [
+      1767.4,
+      1345
+    ]
+  ],
   "bellhartStation>bellhart": [],
   "bellhart>cling": [
     [
@@ -148,8 +153,8 @@ export const SPEEDRUN_VIA = {
       685.2
     ],
     [
-      1480.1,
-      572.6
+      1478.5,
+      613.7
     ],
     [
       1415.7,
@@ -281,7 +286,28 @@ export const SPEEDRUN_VIA = {
       419.9
     ]
   ],
-  "highHalls>cradle": [],
+  "highHalls>cradle": [
+    [
+      1204.4,
+      419.9
+    ],
+    [
+      1295.1,
+      413.7
+    ],
+    [
+      1302.3,
+      220.1
+    ],
+    [
+      1367,
+      155.7
+    ],
+    [
+      1292.3,
+      162.8
+    ]
+  ],
   "cradle>end": [],
   "widow>lastJudge": [
     [
@@ -436,7 +462,11 @@ export const SPEEDRUN_VIA_META = {
     ]
   },
   "fourthChorus>farFieldsStation": {
-    "path": null
+    "path": [
+      "Bone_East_08",
+      "Bone_East_07",
+      "Bellway_03"
+    ]
   },
   "bellhartStation>bellhart": {
     "path": [
@@ -486,7 +516,7 @@ export const SPEEDRUN_VIA_META = {
       "Organ_01",
       "Library_12",
       "Library_11",
-      "Library_13",
+      "Bellway_City",
       "Song_20",
       "Song_20b",
       "Song_25",
@@ -550,7 +580,15 @@ export const SPEEDRUN_VIA_META = {
     ]
   },
   "highHalls>cradle": {
-    "path": null
+    "path": [
+      "Hang_06",
+      "Hang_07",
+      "Cog_Dancers",
+      "Song_Tower_01",
+      "Tube_Hub",
+      "Cradle_01",
+      "Cradle_02"
+    ]
   },
   "cradle>end": {
     "path": [

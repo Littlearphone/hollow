@@ -257,7 +257,6 @@ const GATE_ROUTE = [
 
 
 const MAZE_SEGMENTS = new Set(['mist>phantom'])
-const TUBE_SEGMENTS = new Set(['highHalls>cradle'])
 
 const STATION_JUMPS = new Set([
   'farFieldsStation>bellhartStation',
@@ -284,7 +283,7 @@ function createRoute(id, name, color, steps) {
         via: SPEEDRUN_VIA[key] || [],
         backtrack: BACKTRACK_SEGMENTS.has(key),
         stationJump: STATION_JUMPS.has(key),
-        special: MAZE_SEGMENTS.has(key) || TUBE_SEGMENTS.has(key),
+        special: MAZE_SEGMENTS.has(key),
       }
     }),
   }
