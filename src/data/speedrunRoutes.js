@@ -82,6 +82,39 @@ export const SPEEDRUN_STEPS = {
     point: [1651.5, 797.6],
     tips: ['迷瘴尽头 Boss，击败后迷雾消散。', '丝魂抓取会吸走灵丝，尽量不要被围。'],
   },
+
+  farFieldsStation: {
+    id: 'farFieldsStation',
+    title: '远野车站',
+    area: '远野',
+    type: 'station',
+    point: [1815, 1390],
+    tips: ['打完第四圣咏团后从远野车站坐钟道回钟心镇。', '车站和钟道互通，别直接往左跑。'],
+  },
+  bellhartStation: {
+    id: 'bellhartStation',
+    title: '钟心镇车站',
+    area: '钟心镇',
+    type: 'station',
+    point: [1112, 1118],
+    tips: ['下车后先处理钟心镇的黑寡妇和织忆弦针。', '车站也是后面回钟心镇升级的落点。'],
+  },
+  bellhartStationReturn: {
+    id: 'bellhartStationReturn',
+    title: '钟心镇车站',
+    area: '钟心镇',
+    type: 'station',
+    point: [1112, 1138],
+    tips: ['拿完苍白油后回钟心镇升级，再从这里坐钟道回圣堡。'],
+  },
+  cityStation: {
+    id: 'cityStation',
+    title: '圣堡车站',
+    area: '圣堡',
+    type: 'station',
+    point: [1500, 500],
+    tips: ['从钟心镇坐钟道回圣堡，出站后往高庭方向走。'],
+  },
   sinner: {
     id: 'sinner',
     title: '罪途 / 正门',
@@ -161,6 +194,8 @@ const MIST_ROUTE = [
   'boneBottom',
   'dash',
   'fourthChorus',
+  'farFieldsStation',
+  'bellhartStation',
   'bellhart',
   'cling',
   'widow',
@@ -170,6 +205,8 @@ const MIST_ROUTE = [
   'trobbio',
   'clawline',
   'upgrade',
+  'bellhartStationReturn',
+  'cityStation',
   'highHalls',
   'cradle',
   'end',
@@ -180,6 +217,8 @@ const GATE_ROUTE = [
   'boneBottom',
   'dash',
   'fourthChorus',
+  'farFieldsStation',
+  'bellhartStation',
   'bellhart',
   'cling',
   'widow',
@@ -189,12 +228,43 @@ const GATE_ROUTE = [
   'trobbio',
   'clawline',
   'upgrade',
+  'bellhartStationReturn',
+  'cityStation',
   'highHalls',
   'cradle',
   'end',
 ]
 
-const BACKTRACK_SEGMENTS = new Set(['clawline>upgrade', 'upgrade>highHalls'])
+
+const SEGMENT_VIA = {
+  'start>boneBottom': [[430, 1560], [520, 1470]],
+  'boneBottom>dash': [[760, 1380], [990, 1425], [1210, 1410]],
+  'dash>fourthChorus': [[1510, 1340], [1690, 1385]],
+  'fourthChorus>farFieldsStation': [[1830, 1402]],
+  'bellhartStation>bellhart': [[1104, 1122]],
+  'bellhart>cling': [[1000, 1090], [900, 1025]],
+  'cling>widow': [[890, 995], [1000, 1040]],
+  'widow>mist': [[1200, 1000], [1390, 940], [1515, 884]],
+  'mist>phantom': [[1600, 840]],
+  'phantom>cogwork': [[1700, 700], [1560, 580], [1400, 480]],
+  'cogwork>trobbio': [[1350, 480], [1445, 548]],
+  'trobbio>clawline': [[1445, 650], [1370, 742]],
+  'clawline>upgrade': [[1250, 850], [1170, 980]],
+  'cityStation>highHalls': [[1480, 560], [1400, 490], [1300, 445]],
+  'highHalls>cradle': [[1260, 330], [1350, 240]],
+  'cradle>end': [[1340, 140]],
+  'widow>sinner': [[1200, 1000], [1400, 960], [1700, 940], [1880, 944]],
+  'sinner>lastJudge': [[1800, 900], [1600, 850], [1300, 800], [1000, 780], [800, 780]],
+  'lastJudge>cogwork': [[820, 720], [1000, 650], [1150, 550], [1250, 480]],
+}
+
+const STATION_JUMPS = new Set([
+  'farFieldsStation>bellhartStation',
+  'bellhartStationReturn>cityStation',
+])
+
+const BACKTRACK_SEGMENTS = new Set(['clawline>upgrade', 'upgrade>bellhartStationReturn'])
+
 
 function createRoute(id, name, color, steps) {
   return {
@@ -205,10 +275,13 @@ function createRoute(id, name, color, steps) {
     steps,
     segments: steps.slice(1).map((to, index) => {
       const from = steps[index]
+      const key = `${from}>${to}`
       return {
         from,
         to,
-        backtrack: BACKTRACK_SEGMENTS.has(`${from}>${to}`),
+        via: SEGMENT_VIA[key] || [],
+        backtrack: BACKTRACK_SEGMENTS.has(key),
+        stationJump: STATION_JUMPS.has(key),
       }
     }),
   }

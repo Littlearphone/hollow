@@ -139,6 +139,11 @@ function nodeStyle(step) {
 function segmentPath(segment, index) {
   const [x1, y1] = segment.fromPoint
   const [x2, y2] = segment.toPoint
+  const via = segment.via || []
+  if (segment.stationJump || via.length) {
+    const points = [[x1, y1], ...via, [x2, y2]]
+    return points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
+  }
   const dx = x2 - x1
   const dy = y2 - y1
   const distance = Math.hypot(dx, dy) || 1
@@ -174,6 +179,7 @@ function selectStep(stepId) {
         <span><i class="legend-line is-forward" />前进</span>
         <span><i class="legend-line is-backtrack" />回头</span>
         <span><b>?</b> 攻略</span>
+        <span><i class="legend-station-dot" />车站</span>
         <button type="button" class="map-reset" @click="offset.x = 0; offset.y = 0">复位</button>
       </div>
     </div>
@@ -208,8 +214,8 @@ function selectStep(stepId) {
                 :d="segmentPath(segment, index)"
                 fill="none"
                 :stroke="segment.route.color"
-                :stroke-dasharray="segment.backtrack ? '18 12' : '0'"
-                :stroke-width="segment.backtrack ? 6 : 7"
+                :stroke-dasharray="(segment.backtrack || segment.stationJump) ? '14 10' : '0'"
+                :stroke-width="segment.backtrack ? 5 : 7"
                 :opacity="0.82"
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -228,8 +234,7 @@ function selectStep(stepId) {
               :aria-label="`${node.primaryIndex + 1}. ${node.title}`"
               @click="selectStep(node.id)"
             >
-              <span class="node-index">{{ node.primaryIndex + 1 }}</span>
-              <span class="node-glyph">{{ node.type === 'guide' ? '?' : node.type === 'start' ? '起' : node.type === 'end' ? '终' : node.type === 'backtrack' ? '回' : node.type === 'ability' ? '能' : node.type === 'branch' ? '岔' : '战' }}</span>
+              <span class="node-number">{{ node.primaryIndex + 1 }}</span>
             </button>
 
             <div
@@ -464,31 +469,18 @@ function selectStep(stepId) {
     background: #64748b;
   }
 
+  &.is-station {
+    background: #0891b2;
+  }
+
   &.is-end {
     background: #be123c;
   }
 }
 
-.node-index {
-  position: absolute;
-  top: -9px;
-  left: -8px;
-  display: grid;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 3px;
-  border-radius: 999px;
-  background: #101620;
-  color: #fff;
-  font-size: 9px;
-  font-weight: 700;
-  place-items: center;
-}
 
-.node-glyph {
-  font-size: 9px;
-  line-height: 1;
-}
+
+
 
 .route-popover {
   position: absolute;
@@ -669,6 +661,13 @@ function selectStep(stepId) {
   }
 }
 
+.node-number {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .speedrun-legend {
   display: flex;
   flex-wrap: wrap;
@@ -681,6 +680,16 @@ function selectStep(stepId) {
   b {
     color: #b7791f;
   }
+}
+
+.legend-station-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #0891b2;
+  vertical-align: middle;
 }
 
 .legend-line {
