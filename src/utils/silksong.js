@@ -14,6 +14,7 @@ import { SILKSONG_CRESTS } from '../data/silksongCrests.js'
 import { SILKSONG_EVERBLOOM } from '../data/silksongEverbloom.js'
 import { SILKSONG_SKILLS } from '../data/silksongSkills.js'
 import { SILKSONG_TOOLS } from '../data/silksongTools.js'
+import { SILKSONG_MEMENTOS } from '../data/silksongMementos.js'
 import {
   SILKSONG_CRAFT_KIT_UPGRADES,
   SILKSONG_NEEDLE_UPGRADES,
@@ -109,6 +110,7 @@ function createEmptyLists() {
     craftkit: [],
     tool: [],
     everbloom: [],
+    memento: [],
   }
 }
 
@@ -241,6 +243,23 @@ function analyzeSave(save) {
     }
   })
   equipmentTotal += SILKSONG_EVERBLOOM.length
+
+  const mementoDeposits = new Set(
+    (playerData.MementosDeposited?.savedData ?? [])
+      .filter((entry) => entry?.Data?.IsDeposited)
+      .map((entry) => entry.Name),
+  )
+  lists.memento = SILKSONG_MEMENTOS.map((item) => ({
+    cId: item.cId,
+    act: item.act,
+    name: item.name,
+    scene: item.scene,
+    description: item.description,
+    axis: '钟居',
+    completion: false,
+    status: item.internalIds.some((id) => mementoDeposits.has(id)) ? '已完成' : '未完成',
+  }))
+  equipmentTotal += SILKSONG_MEMENTOS.length
 
   const quantities = {
     heart: 0,

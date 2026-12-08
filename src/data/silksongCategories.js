@@ -144,4 +144,15 @@ export const SILKSONG_CATEGORIES = [
     soft: '#e8f5e9',
     map: false,
   },
+  {
+    key: 'memento',
+    type: 17,
+    title: '忆痕',
+    glyph: '忆',
+    color: '#c2410c',
+    soft: '#fff1eb',
+    completion: false,
+    map: false,
+    hideOnMap: true,
+  },
 ]

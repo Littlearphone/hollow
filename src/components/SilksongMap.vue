@@ -1229,7 +1229,7 @@ function statusClass(status) {
       bottom: auto;
       left: -7px;
       border: 7px solid transparent;
-      border-right: 7px solid #3b4b61;
+      border-right: 7px solid #000;
       border-left: 0;
       transform: translateY(-50%);
     }
@@ -1238,7 +1238,7 @@ function statusClass(status) {
       right: -7px;
       left: auto;
       border-right: 0;
-      border-left: 7px solid #3b4b61;
+      border-left: 7px solid #000;
     }
   }
 }

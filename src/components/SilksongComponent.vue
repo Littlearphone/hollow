@@ -84,7 +84,9 @@ const mapItems = computed(() => {
     return []
   }
   return CATEGORIES.filter(
-    (category) => !completionOnly.value || category.completion !== false,
+    (category) =>
+      !category.hideOnMap &&
+      (!completionOnly.value || category.completion !== false),
   ).flatMap((category) =>
     result.value.lists[category.key]
       .filter(
