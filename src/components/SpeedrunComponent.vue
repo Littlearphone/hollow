@@ -128,6 +128,20 @@ function selectStep(stepId) {
         <h2>5 小时速通</h2>
         <p>二幕假结局主线 · 当前为示意路线，点位后续继续校准</p>
       </div>
+      <div class="route-switches" role="group" aria-label="速通路线">
+        <button
+          v-for="route in SPEEDRUN_ROUTES"
+          :key="route.id"
+          type="button"
+          class="route-switch"
+          :class="{ 'is-active': selectedRouteIds.includes(route.id) }"
+          :aria-pressed="selectedRouteIds.includes(route.id)"
+          @click="toggleRoute(route.id)"
+        >
+          {{ route.name }}
+          <span class="route-count">{{ route.steps.length }}</span>
+        </button>
+      </div>
     </div>
 
     <div class="speedrun-layout">
@@ -213,22 +227,6 @@ function selectStep(stepId) {
       </div>
 
       <aside class="speedrun-side">
-        <div class="route-switches" role="group" aria-label="速通路线">
-          <button
-            v-for="route in SPEEDRUN_ROUTES"
-            :key="route.id"
-            type="button"
-            class="route-switch"
-            :class="{ 'is-active': selectedRouteIds.includes(route.id) }"
-            :style="{ '--route-color': route.color }"
-            :aria-pressed="selectedRouteIds.includes(route.id)"
-            @click="toggleRoute(route.id)"
-          >
-            <span class="route-dot">路</span>
-            <span class="route-title">{{ route.name }}</span>
-            <b>{{ route.steps.length }}</b>
-          </button>
-        </div>
 
         <div v-if="primaryRoute" class="route-summary">
           <strong>{{ primaryRoute.name }}</strong>
@@ -287,68 +285,52 @@ function selectStep(stepId) {
 }
 
 .route-switches {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    flex: none;
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid #e2e6ed;
+  border-radius: 9px;
+  background: #f3f5f8;
+}
+
+.route-switch {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 5px 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #5b626d;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    color: royalblue;
   }
 
-  .route-switch {
-    display: flex;
-    width: 100%;
-    gap: 8px;
-    align-items: center;
-    padding: 6px 9px 6px 6px;
-    border: 1px solid #e2e6ed;
-    border-radius: 9px;
+  &.is-active {
     background: #fff;
-    color: #4b5563;
-    font: inherit;
-    font-size: 0.78rem;
-    text-align: left;
-    cursor: pointer;
-    box-sizing: border-box;
-
-    &:hover {
-      border-color: #c9d3e3;
-      background: #f8fafc;
-    }
-
-    &:not(.is-active) {
-      opacity: 0.45;
-      filter: grayscale(0.7);
-    }
-
-    b {
-      margin-left: auto;
-      color: #8a94a6;
-      font-size: 0.72rem;
-      font-weight: 500;
-    }
+    color: royalblue;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgb(17 24 39 / 12%);
   }
+}
 
-  .route-title {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .route-dot {
-    display: grid;
-    flex: none;
-    width: 19px;
-    height: 19px;
-    border-radius: 50%;
-    background: var(--route-color);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 700;
-    place-items: center;
-  }
-
-
+.route-count {
+  min-width: 17px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #8a94a6;
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-align: center;
+}
 
 .speedrun-layout {
   --map-h: min(calc(100vh - 250px), calc((100vw - 232px) * 0.715));
