@@ -153,6 +153,5 @@ export const SILKSONG_CATEGORIES = [
     soft: '#fff1eb',
     completion: false,
     map: false,
-    hideOnMap: true,
   },
 ]
