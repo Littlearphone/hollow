@@ -314,11 +314,9 @@ function selectStep(stepId) {
       background: #f8fafc;
     }
 
-    &.is-active {
-      border-color: var(--route-color);
-      background: color-mix(in srgb, var(--route-color) 8%, #fff);
-      color: var(--route-color);
-      font-weight: 600;
+    &:not(.is-active) {
+      opacity: 0.45;
+      filter: grayscale(0.7);
     }
 
     b {
@@ -353,14 +351,18 @@ function selectStep(stepId) {
 
 
 .speedrun-layout {
+  --map-h: min(calc(100vh - 250px), calc((100vw - 232px) * 0.715));
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .speedrun-map-card {
+  display: flex;
   min-width: 0;
+  flex-direction: column;
+  justify-content: center;
   padding: 8px;
   border: 1px solid #e4e7ed;
   border-radius: 12px;
@@ -369,11 +371,12 @@ function selectStep(stepId) {
 
 .speedrun-map-stage {
   position: relative;
-  width: 100%;
+  width: min(100%, calc(var(--map-h) * 2562 / 1832));
+  height: var(--map-h);
+  margin: 0 auto;
   overflow: hidden;
   border-radius: 8px;
   background: #0b111b;
-  aspect-ratio: 2562 / 1832;
 
   > img {
     display: block;
@@ -580,9 +583,9 @@ function selectStep(stepId) {
 
 .speedrun-side {
   display: flex;
+  height: var(--map-h);
   flex-direction: column;
   gap: 10px;
-  max-height: 680px;
   min-height: 0;
 }
 
@@ -742,8 +745,19 @@ function selectStep(stepId) {
     grid-template-columns: 1fr;
   }
 
+  .speedrun-layout {
+    --map-h: auto;
+  }
+
   .speedrun-side {
+    height: auto;
     max-height: none;
+  }
+
+  .speedrun-map-stage {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2562 / 1832;
   }
 
   .step-list {
