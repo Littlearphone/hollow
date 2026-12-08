@@ -263,6 +263,12 @@ const selectedSegment = computed(() =>
 
 function isSegmentActive(segment) {
   if (selectedSegment.value) {
+    if (
+      segment.route === selectedSegment.value.route &&
+      Math.abs(segment.routeIndex - selectedSegment.value.routeIndex) <= 1
+    ) {
+      return true
+    }
     const ends = new Set([selectedSegment.value.from, selectedSegment.value.to])
     return ends.has(segment.from) || ends.has(segment.to)
   }
