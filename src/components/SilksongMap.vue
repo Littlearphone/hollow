@@ -1204,7 +1204,7 @@ function statusClass(status) {
     bottom: -7px;
     left: 50%;
     border: 7px solid transparent;
-    border-top-color: #94a3b8;
+    border-top-color: rgb(16 22 32 / 96%);
     border-bottom: 0;
     content: "";
     transform: translateX(-50%);
@@ -1217,7 +1217,7 @@ function statusClass(status) {
       top: -7px;
       bottom: auto;
       border-top: 0;
-      border-bottom: 7px solid #94a3b8;
+      border-bottom: 7px solid rgb(16 22 32 / 96%);
     }
   }
 
@@ -1229,8 +1229,9 @@ function statusClass(status) {
       bottom: auto;
       left: -7px;
       border: 7px solid transparent;
-      border-right: 7px solid #94a3b8;
+      border-right: 7px solid rgb(16 22 32 / 96%);
       border-left: 0;
+      filter: drop-shadow(0 0 2px rgb(255 255 255 / 42%));
       transform: translateY(-50%);
     }
 
@@ -1238,7 +1239,8 @@ function statusClass(status) {
       right: -7px;
       left: auto;
       border-right: 0;
-      border-left: 7px solid #94a3b8;
+      border-left: 7px solid rgb(16 22 32 / 96%);
+      filter: drop-shadow(0 0 2px rgb(255 255 255 / 42%));
     }
   }
 }
