@@ -27,6 +27,7 @@ const dragIndex = ref(-1)
 const selectedDrawIndex = ref(-1)
 const groupSelect = ref('')
 let panMoved = false
+let suppressNodeClick = false
 
 const FIXED_GROUPS = [
   { key: 'bellhart', title: '钟心镇', point: [1096, 1122], radius: 58 },
@@ -589,6 +590,46 @@ function segmentPath(segment, index) {
   return `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`
 }
 
+function startNodeDrag(node, event) {
+  if (!editMode.value) return
+  event.stopPropagation()
+  const start = eventToMap(event)
+  let moved = false
+  const move = (moveEvent) => {
+    const point = eventToMap(moveEvent).map((value) => +value.toFixed(1))
+    if (Math.hypot(point[0] - start[0], point[1] - start[1]) > 3) moved = true
+    if (!moved) return
+    node.point = point
+    if (!node.isGroup) {
+      const step = editorRoute.value?.steps.find((item) => item.id === node.id)
+      if (step) step.point = point
+    }
+    if (node.isGroup) {
+      const group = editorRoute.value?.groups.find((item) => item.id === node.id)
+      if (group) group.point = point
+      return
+    }
+    const index = drawPoints.value.findIndex((entry) => Math.hypot(entry[0] - start[0], entry[1] - start[1]) < 4)
+    if (index >= 0) drawPoints.value[index] = point
+  }
+  const up = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+    if (moved) {
+      suppressNodeClick = true
+      setTimeout(() => { suppressNodeClick = false }, 0)
+    }
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+}
+
+function handleNodeClick(node) {
+  if (suppressNodeClick) return
+  if (node.isGroup) openGroup(node)
+  else selectStep(node.id)
+}
+
 function selectStep(stepId) {
   selectedSegmentKey.value = null
   activeGroupId.value = null
@@ -722,7 +763,8 @@ function selectStep(stepId) {
               :style="nodeStyle(node)"
               :title="node.title"
               :aria-label="node.isGroup ? `${node.title}，${node.count} 个步骤` : `${node.primaryIndex + 1}. ${node.title}`"
-              @click="node.isGroup ? openGroup(node) : selectStep(node.id)"
+              @pointerdown="startNodeDrag(node, $event)"
+              @click.stop="handleNodeClick(node)"
             >
             </button>
 
@@ -916,6 +958,10 @@ function selectStep(stepId) {
 
 .speedrun-map-stage.is-editing {
   cursor: default;
+}
+
+.speedrun-map-stage.is-editing .route-node {
+  cursor: grab;
 }
 
 .custom-hit {
