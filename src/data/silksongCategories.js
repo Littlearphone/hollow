@@ -18,6 +18,7 @@ export const SILKSONG_CATEGORIES = [
     glyph: '金',
     color: '#e8590c',
     soft: '#fdf6ec',
+    completion: false,
   },
   {
     key: 'box',
@@ -27,6 +28,7 @@ export const SILKSONG_CATEGORIES = [
     glyph: '盒',
     color: '#868e96',
     soft: '#f4f4f5',
+    completion: false,
   },
   {
     key: 'silk',
@@ -44,6 +46,7 @@ export const SILKSONG_CATEGORIES = [
     glyph: '莓',
     color: '#c2255c',
     soft: '#fdf0f6',
+    completion: false,
   },
   {
     key: 'flea',
@@ -52,6 +55,7 @@ export const SILKSONG_CATEGORIES = [
     glyph: '跳',
     color: '#0ca678',
     soft: '#ecf9f8',
+    completion: false,
   },
   {
     key: 'relic',
@@ -60,6 +64,7 @@ export const SILKSONG_CATEGORIES = [
     glyph: '古',
     color: '#6741d9',
     soft: '#f5f1fd',
+    completion: false,
   },
   {
     key: 'skill',

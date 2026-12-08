@@ -21,6 +21,7 @@ const files = useFileStore()
 const errorMessage = ref('')
 const result = ref(null)
 const viewMode = ref('list')
+const completionOnly = ref(false)
 const usageOpen = ref(false)
 const expanded = reactive(
   Object.fromEntries(CATEGORIES.map((category) => [category.key, false])),
@@ -35,9 +36,29 @@ function toggleStatus(status) {
   statusFilters[status] = !statusFilters[status]
 }
 
-function visibleList(category) {
-  return result.value.lists[category.key].filter((item) => statusFilters[item.status])
+const visibleCategories = computed(() =>
+  completionOnly.value
+    ? CATEGORIES.filter((category) => category.completion !== false)
+    : CATEGORIES,
+)
+
+function categoryItems(category) {
+  if (!result.value) return []
+  return result.value.lists[category.key].filter(
+    (item) => !completionOnly.value || item.completion !== false,
+  )
 }
+
+function visibleList(category) {
+  return categoryItems(category).filter((item) => statusFilters[item.status])
+}
+
+const completionTotal = computed(() =>
+  visibleCategories.value.reduce(
+    (total, category) => total + categoryItems(category).length,
+    0,
+  ),
+)
 
 watch(
   () => files.request?.id,
@@ -53,9 +74,15 @@ const mapItems = computed(() => {
   if (!result.value) {
     return []
   }
-  return CATEGORIES.flatMap((category) =>
+  return CATEGORIES.filter(
+    (category) => !completionOnly.value || category.completion !== false,
+  ).flatMap((category) =>
     result.value.lists[category.key]
-      .filter((item) => item.status !== '已完成')
+      .filter(
+        (item) =>
+          item.status !== '已完成' &&
+          (!completionOnly.value || item.completion !== false),
+      )
       .map((item) => ({ ...item, category })),
   )
 })
@@ -102,7 +129,7 @@ async function loadFile(request) {
 }
 
 function countText(category) {
-  const items = result.value.lists[category.key]
+  const items = categoryItems(category)
   if (items.length === 0) {
     return '解析异常'
   }
@@ -155,7 +182,11 @@ function statusClass(status) {
     <template v-if="result">
       <div class="result-meta" :class="{ 'is-map': viewMode === 'map' }">
         <div v-if="viewMode === 'list'" class="result-meta-text">
-          <span>共解析 {{ result.total }} 个收集品条目</span>
+          <span v-if="completionOnly">
+            100%核对：共 {{ completionTotal }} 个计分项
+            <em class="completion-hint">（不含额外收集与非计分工具）</em>
+          </span>
+          <span v-else>共解析 {{ result.total }} 个收集品条目</span>
           <span class="legend">
             <button
               type="button"
@@ -185,8 +216,19 @@ function statusClass(status) {
         </div>
         <div class="result-actions">
           <span v-if="viewMode === 'map'" class="map-usage-note">
+            {{ completionOnly ? '当前仅显示 100% 计分项。' : '' }}
             图钉为未收集点位，黄边为「疑似BUG」；点位按房间中心或已知坐标校准。
           </span>
+          <button
+            type="button"
+            class="completion-toggle"
+            :class="{ 'is-active': completionOnly }"
+            :aria-pressed="completionOnly"
+            title="只显示计入100%完成度的条目，隐藏额外收集和非计分工具"
+            @click="completionOnly = !completionOnly"
+          >
+            100%核对
+          </button>
           <button type="button" class="usage-link" @click="usageOpen = true">使用说明</button>
           <div class="view-switch" role="group" aria-label="展示方式">
             <button
@@ -212,7 +254,7 @@ function statusClass(status) {
 
       <template v-if="viewMode === 'list'">
         <section
-          v-for="category in CATEGORIES"
+          v-for="category in visibleCategories"
           :key="category.key"
           class="show-card"
           :class="`type-${category.key}`"
@@ -401,6 +443,38 @@ function statusClass(status) {
   color: #8a94a6;
   font-size: 0.72rem;
   line-height: 1.45;
+}
+
+.completion-hint {
+  color: #9aa3b2;
+  font-style: normal;
+  font-size: 0.72rem;
+}
+
+.completion-toggle {
+  padding: 5px 11px;
+  border: 1px solid #d7dbe2;
+  border-radius: 9px;
+  background: #fff;
+  color: #5b6472;
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    border-color: royalblue;
+    color: royalblue;
+  }
+
+  &.is-active {
+    border-color: #b8cdf8;
+    background: #eff6ff;
+    color: #2563eb;
+  }
 }
 
 .usage-link {

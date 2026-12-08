@@ -358,6 +358,7 @@ function buildToolList(definitions, savedData) {
       scene: item.scene,
       description: item.description,
       axis: item.axis,
+      completion: item.completion !== false,
       status: obtained ? '已完成' : '未完成',
     }
   })
