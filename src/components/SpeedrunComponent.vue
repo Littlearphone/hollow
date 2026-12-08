@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import mapImage from '@/assets/silksong-map.webp'
 import {
   SILKSONG_MAP_HEIGHT,
@@ -9,11 +9,24 @@ import {
   SPEEDRUN_ROUTES,
   SPEEDRUN_STEPS,
 } from '@/data/speedrunRoutes.js'
+import defaultEditorData from '@/data/speedrunEditorData.json'
 
 const selectedRouteIds = ref(['mist'])
 const selectedStepId = ref(null)
 const activeGroupId = ref(null)
 const selectedSegmentKey = ref(null)
+
+const editorData = ref(JSON.parse(JSON.stringify(defaultEditorData)))
+const editMode = ref(false)
+const editorLoaded = ref(false)
+const saveState = ref('')
+const drawSaved = saveState
+const isDev = import.meta.env.DEV
+const drawPoints = ref([])
+const dragIndex = ref(-1)
+const selectedDrawIndex = ref(-1)
+const groupSelect = ref('')
+let panMoved = false
 
 const FIXED_GROUPS = [
   { key: 'bellhart', title: '钟心镇', point: [1096, 1122], radius: 58 },
@@ -39,6 +52,7 @@ const canvasStyle = computed(() => ({
 function onPanDown(event) {
   if (event.target.closest('.route-node, .route-popover')) return
   panState = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }
+  panMoved = false
   event.currentTarget.setPointerCapture?.(event.pointerId)
 }
 
@@ -46,10 +60,210 @@ function onPanMove(event) {
   if (!panState) return
   offset.x = panState.ox + event.clientX - panState.x
   offset.y = panState.oy + event.clientY - panState.y
+  if (Math.hypot(event.clientX - panState.x, event.clientY - panState.y) > 3) panMoved = true
 }
 
 function onPanUp() {
   panState = null
+}
+
+function eventToMap(event) {
+  const rect = stageRef.value.getBoundingClientRect()
+  const x = (event.clientX - rect.left - offset.x) / (scale.value * stageSize.width) * SILKSONG_MAP_WIDTH
+  const y = (event.clientY - rect.top - offset.y) / (scale.value * canvasHeight.value) * SILKSONG_MAP_HEIGHT
+  return [Math.max(0, Math.min(SILKSONG_MAP_WIDTH, x)), Math.max(0, Math.min(SILKSONG_MAP_HEIGHT, y))]
+}
+
+function onStageClick(event) {
+  if (!editMode.value) return
+  if (event.target.closest('.route-node, .route-popover, .edit-handle, .speedrun-legend, .custom-hit')) return
+  if (!drawPoints.value.length) {
+    drawPoints.value.push(eventToMap(event).map((value) => +value.toFixed(1)))
+    selectedDrawIndex.value = 0
+  }
+  panMoved = false
+}
+
+function insertPathPoint(event) {
+  if (!editMode.value || drawPoints.value.length < 2) return
+  event.stopPropagation()
+  const point = eventToMap(event)
+  const distanceTo = (a, b, pnt) => {
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    const length = dx * dx + dy * dy || 1
+    const t = Math.max(0, Math.min(1, ((pnt[0] - a[0]) * dx + (pnt[1] - a[1]) * dy) / length))
+    return { t, distance: Math.hypot(pnt[0] - (a[0] + dx * t), pnt[1] - (a[1] + dy * t)) }
+  }
+  let best = null
+  for (let i = 0; i < drawPoints.value.length - 1; i++) {
+    const candidate = distanceTo(drawPoints.value[i], drawPoints.value[i + 1], point)
+    if (!best || candidate.distance < best.distance) best = { ...candidate, index: i }
+  }
+  const threshold = 16 / (scale.value * Math.max(1, stageSize.width) / SILKSONG_MAP_WIDTH)
+  if (!best || best.distance > threshold) return
+  const [ax, ay] = drawPoints.value[best.index]
+  const [bx, by] = drawPoints.value[best.index + 1]
+  drawPoints.value.splice(best.index + 1, 0, [
+    +(ax + (bx - ax) * best.t).toFixed(1),
+    +(ay + (by - ay) * best.t).toFixed(1),
+  ])
+  selectedDrawIndex.value = best.index + 1
+  drawSaved.value = ''
+}
+
+function deleteDrawPoint() {
+  if (selectedDrawIndex.value < 0) return
+  drawPoints.value.splice(selectedDrawIndex.value, 1)
+  selectedDrawIndex.value = -1
+  drawSaved.value = ''
+}
+
+function onEditorKey(event) {
+  if (!editMode.value) return
+  if (event.key === 'Delete' || event.key === 'Backspace') {
+    if (selectedDrawIndex.value >= 0) {
+      event.preventDefault()
+      deleteDrawPoint()
+    }
+  }
+}
+function startDrag(index, event) {
+  event.stopPropagation()
+  selectedDrawIndex.value = index
+  dragIndex.value = index
+  const move = (moveEvent) => {
+    if (dragIndex.value < 0) return
+    drawPoints.value[dragIndex.value] = eventToMap(moveEvent).map((value) => +value.toFixed(1))
+  }
+  const up = () => {
+    dragIndex.value = -1
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+  drawSaved.value = ''
+}
+
+function undoDraw() {
+  drawPoints.value.pop()
+  drawSaved.value = ''
+}
+
+function clearDraw() {
+  drawPoints.value = []
+  drawSaved.value = ''
+}
+
+function routeDraftPoints() {
+  const route = primaryRoute.value
+  if (!route) return []
+  const points = []
+  for (const segment of route.segments) {
+    const from = SPEEDRUN_STEPS[segment.from]
+    const to = SPEEDRUN_STEPS[segment.to]
+    points.push([...from.point])
+    for (const point of segment.via || []) points.push([...point])
+    points.push([...to.point])
+  }
+  const clean = []
+  for (const point of points) {
+    const last = clean[clean.length - 1]
+    if (!last || Math.hypot(point[0] - last[0], point[1] - last[1]) > 4) clean.push(point)
+  }
+  return clean
+}
+
+function toggleEdit() {
+  if (!editMode.value && drawPoints.value.length === 0) {
+    drawPoints.value = routeDraftPoints().map((point) => [+point[0].toFixed(1), +point[1].toFixed(1)])
+  }
+  editMode.value = !editMode.value
+}
+
+const stepGroup = computed(() => {
+  if (!selectedStep.value || !editorRoute.value) return null
+  return editorRoute.value.groups.find((group) => group.members.includes(selectedStep.value.id)) || null
+})
+
+const availableGroups = computed(() =>
+  (editorRoute.value?.groups || []).filter((group) => !group.members.includes(selectedStepId.value)),
+)
+
+function setTips(event) {
+  if (!selectedStep.value) return
+  selectedStep.value.tips = event.target.value.split('\n').map((line) => line.trim()).filter(Boolean)
+}
+
+function addToGroup(groupId) {
+  const group = editorRoute.value?.groups.find((item) => item.id === groupId)
+  if (!group || !selectedStep.value) return
+  group.members.push(selectedStep.value.id)
+  groupSelect.value = ''
+}
+
+function removeFromGroup() {
+  const group = stepGroup.value
+  if (!group || !selectedStep.value) return
+  group.members = group.members.filter((id) => id !== selectedStep.value.id)
+  if (group.members.length < 2) {
+    editorRoute.value.groups = editorRoute.value.groups.filter((item) => item.id !== group.id)
+  }
+}
+
+function createGroup() {
+  if (!selectedStep.value || !editorRoute.value) return
+  const id = `group-${Date.now()}`
+  editorRoute.value.groups.push({
+    id,
+    title: '聚合点',
+    point: [...selectedStep.value.point],
+    members: [selectedStep.value.id],
+    color: '#334155',
+  })
+  groupSelect.value = id
+}
+
+function saveDraw() {
+  const route = editorRoute.value
+  if (!route) return
+  route.path = drawPoints.value.map((point) => [...point])
+  if (!import.meta.env.DEV) {
+    saveState.value = '生产态只读'
+    return
+  }
+  fetch(`${import.meta.env.BASE_URL}api/speedrun-route`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(editorData.value),
+  })
+    .then((response) => {
+      if (!response.ok) throw new Error('save failed')
+      saveState.value = '已保存到工程'
+    })
+    .catch(() => { saveState.value = '保存失败' })
+}
+
+function exportDraw() {
+  const blob = new Blob([JSON.stringify(editorData.value, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'speedrun-routes.json'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function isStepPoint(point) {
+  return Boolean(editorRoute.value?.steps.some((step) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 5))
+}
+
+function screenPoint(point) {
+  return {
+    left: `${offset.x + (point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value}px`,
+    top: `${offset.y + (point[1] / SILKSONG_MAP_HEIGHT) * canvasHeight.value * scale.value}px`,
+  }
 }
 
 function zoomAt(factor, clientX, clientY) {
@@ -85,14 +299,49 @@ onMounted(() => {
     stageSize.height = entry.contentRect.height
   })
   resizeObserver.observe(stageRef.value)
+  window.addEventListener('keydown', onEditorKey)
+  if (import.meta.env.DEV) {
+    fetch(`${import.meta.env.BASE_URL}api/speedrun-route`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (data?.routes) editorData.value = data
+        editorLoaded.value = true
+      })
+      .catch(() => { editorLoaded.value = true })
+  } else {
+    editorLoaded.value = true
+  }
 })
-onBeforeUnmount(() => resizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  window.removeEventListener('keydown', onEditorKey)
+})
 
 const activeRoutes = computed(() =>
   SPEEDRUN_ROUTES.filter((route) => selectedRouteIds.value.includes(route.id)),
 )
 
 const primaryRoute = computed(() => activeRoutes.value[0] || null)
+
+const currentRouteId = computed(() => primaryRoute.value?.id || 'mist')
+
+const editorRoute = computed(() => editorData.value.routes?.[currentRouteId.value] || null)
+
+const customPath = computed(() => {
+  const points = editorRoute.value?.path || []
+  if (points.length < 2) return ''
+  return points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
+})
+
+watch(
+  [currentRouteId, editorRoute],
+  ([, route]) => {
+    if (!route) return
+    drawPoints.value = route.path.map((point) => [...point])
+    saveState.value = ''
+  },
+  { immediate: true },
+)
 
 const segments = computed(() => {
   const result = []
@@ -107,6 +356,9 @@ const segments = computed(() => {
 })
 
 const nodes = computed(() => {
+  if (editorRoute.value) {
+    return editorRoute.value.steps.map((step, index) => ({ ...step, routes: [], primaryIndex: index }))
+  }
   const map = new Map()
   for (const route of activeRoutes.value) {
     route.steps.forEach((stepId, index) => {
@@ -125,36 +377,38 @@ const nodes = computed(() => {
   return [...map.values()]
 })
 
-const selectedStep = computed(() =>
-  selectedStepId.value ? SPEEDRUN_STEPS[selectedStepId.value] : null,
-)
+const selectedStep = computed(() => {
+  if (!selectedStepId.value) return null
+  if (editorRoute.value) return editorRoute.value.steps.find((step) => step.id === selectedStepId.value) || null
+  return SPEEDRUN_STEPS[selectedStepId.value] || null
+})
 
 const activeGroup = computed(() =>
   activeGroupId.value ? displayNodes.value.find((node) => node.id === activeGroupId.value) : null,
 )
 
 const displayNodes = computed(() => {
+  if (editorRoute.value) {
+    const result = []
+    const grouped = new Set(editorRoute.value.groups.flatMap((group) => group.members))
+    for (const node of nodes.value) {
+      if (!grouped.has(node.id)) result.push(node)
+    }
+    for (const group of editorRoute.value.groups) {
+      const members = group.members.map((id) => nodes.value.find((node) => node.id === id)).filter(Boolean)
+      if (members.length < 2) continue
+      result.push({ id: group.id, title: group.title, point: group.point, type: 'group', isGroup: true, count: members.length, steps: members, color: group.color })
+    }
+    return result.sort((a, b) => (a.primaryIndex ?? 999) - (b.primaryIndex ?? 999))
+  }
   const result = []
   for (const node of nodes.value) {
-    const group = FIXED_GROUPS.find(
-      (item) => Math.hypot(node.point[0] - item.point[0], node.point[1] - item.point[1]) <= item.radius,
-    )
-    if (!group) {
-      result.push(node)
-      continue
-    }
+    const group = FIXED_GROUPS.find((item) => Math.hypot(node.point[0] - item.point[0], node.point[1] - item.point[1]) <= item.radius)
+    if (!group) { result.push(node); continue }
     const id = `group:${group.key}`
     let aggregate = result.find((entry) => entry.id === id)
     if (!aggregate) {
-      aggregate = {
-        id,
-        title: group.title,
-        point: group.point,
-        type: 'group',
-        isGroup: true,
-        count: 0,
-        steps: [],
-      }
+      aggregate = { id, title: group.title, point: group.point, type: 'group', isGroup: true, count: 0, steps: [] }
       result.push(aggregate)
     }
     aggregate.count += 1
@@ -162,6 +416,7 @@ const displayNodes = computed(() => {
   }
   return result
 })
+
 
 const groupPopoverBelow = computed(
   () =>
@@ -191,18 +446,18 @@ function selectGroupStep(step) {
 
 
 const activeStepList = computed(() => {
+  if (editorRoute.value) return editorRoute.value.steps.map((step, index) => ({ ...step, index }))
   if (!primaryRoute.value) return []
-  return primaryRoute.value.steps.map((stepId, index) => ({
-    ...SPEEDRUN_STEPS[stepId],
-    index,
-  }))
+  return primaryRoute.value.steps.map((stepId, index) => ({ ...SPEEDRUN_STEPS[stepId], index }))
 })
 
 const selectedStepRoutes = computed(() => {
   if (!selectedStep.value) return []
-  return nodes.value
-    .find((node) => node.id === selectedStep.value.id)
-    ?.routes.map(({ route, index }) => `${route.name} · 第 ${index + 1} 步`) || []
+  if (editorRoute.value) {
+    const index = editorRoute.value.steps.findIndex((step) => step.id === selectedStep.value.id)
+    return [`${editorRoute.value.name} · 第 ${index + 1} 步`]
+  }
+  return nodes.value.find((node) => node.id === selectedStep.value.id)?.routes.map(({ route, index }) => `${route.name} · 第 ${index + 1} 步`) || []
 })
 
 const selectedStepStyle = computed(() => {
@@ -239,13 +494,13 @@ const NODE_COLORS = {
   item: '#7c3aed',
 }
 
-function nodeColor(type) {
-  return NODE_COLORS[type] || '#475569'
+function nodeColor(type, custom) {
+  return custom || NODE_COLORS[type] || '#475569'
 }
 
 function nodeBackground(node) {
-  if (!node.isGroup) return nodeColor(node.type)
-  const colors = [...new Set(node.steps.map((step) => nodeColor(step.type)))]
+  if (!node.isGroup) return nodeColor(node.type, node.color)
+  const colors = [...new Set(node.steps.map((step) => nodeColor(step.type, step.color)))]
   if (colors.length < 2) return colors[0]
   const span = 360 / colors.length
   return `conic-gradient(${colors.map((color, index) => `${color} ${index * span}deg ${(index + 1) * span}deg`).join(', ')})`
@@ -358,22 +613,55 @@ function selectStep(stepId) {
           <span class="route-count">{{ route.steps.length }}</span>
         </button>
       </div>
-      <div class="speedrun-legend">
-        <span><i class="legend-line is-forward" />前进</span>
-        <span><i class="legend-line is-backtrack" />回头</span>
-        <span><b>?</b> 攻略</span>
-        <span><i class="legend-station-dot" />车站</span>
-        <div class="map-zoom">
-          <button type="button" title="缩小" @click="zoomBy(1 / 1.2)">−</button>
-          <button type="button" class="zoom-value" title="复位" @click="resetView">{{ Math.round(scale * 100) }}%</button>
-          <button type="button" title="放大" @click="zoomBy(1.2)">+</button>
-        </div>
-      </div>
     </div>
 
     <div class="speedrun-layout">
       <div class="speedrun-map-card">
-        <div ref="stageRef" class="speedrun-map-stage" @wheel.prevent="onWheel">
+        <div class="map-legend">
+          <span class="legend-flow"><i />路线</span>
+          <span><i class="legend-station-dot" />车站</span>
+          <span><i class="legend-group-dot" />聚合</span>
+          <span><b>?</b> 攻略</span>
+          <button v-if="isDev" type="button" class="map-reset" @click="toggleEdit">{{ editMode ? '退出编辑' : '编辑' }}</button>
+          <div class="map-zoom">
+            <button type="button" title="缩小" @click="zoomBy(1 / 1.2)">−</button>
+            <button type="button" class="zoom-value" title="复位" @click="resetView">{{ Math.round(scale * 100) }}%</button>
+            <button type="button" title="放大" @click="zoomBy(1.2)">+</button>
+          </div>
+        </div>
+
+        <div v-if="editMode" class="draw-panel">
+          <div class="draw-hint">点线加点 · 拖点改线 · 选中点可删除</div>
+          <div class="draw-actions">
+            <button type="button" @click="undoDraw">撤销</button>
+            <button type="button" @click="deleteDrawPoint">删除点</button>
+            <button type="button" @click="saveDraw">保存</button>
+            <button type="button" @click="exportDraw">导出</button>
+            <b v-if="drawSaved">{{ drawSaved }}</b>
+          </div>
+        </div>
+
+        <div v-if="editMode && selectedStep" class="point-editor" @click.stop>
+          <strong>编辑点位</strong>
+          <label>标题<input v-model="selectedStep.title" /></label>
+          <label>区域<input v-model="selectedStep.area" /></label>
+          <label>颜色<input v-model="selectedStep.color" type="color" /></label>
+          <label>说明<textarea :value="selectedStep.tips.join('\n')" rows="4" @input="setTips" /></label>
+          <div v-if="stepGroup" class="group-editor">
+            <label>聚合标题<input v-model="stepGroup.title" /></label>
+            <button type="button" @click="removeFromGroup">移出聚合</button>
+          </div>
+          <div v-else class="group-editor">
+            <select v-model="groupSelect">
+              <option value="">加入已有聚合</option>
+              <option v-for="group in availableGroups" :key="group.id" :value="group.id">{{ group.title }}</option>
+            </select>
+            <button type="button" :disabled="!groupSelect" @click="addToGroup(groupSelect)">加入</button>
+            <button type="button" @click="createGroup">新建聚合</button>
+          </div>
+        </div>
+
+        <div ref="stageRef" class="speedrun-map-stage" :class="{ 'is-editing': editMode }" @wheel.prevent="onWheel" @click="onStageClick">
           <div class="speedrun-map-canvas" :style="canvasStyle" @pointerdown="onPanDown" @pointermove="onPanMove" @pointerup="onPanUp" @pointercancel="onPanUp">
             <img :src="mapImage" alt="丝之歌速通路线地图" draggable="false" />
             <svg
@@ -383,11 +671,7 @@ function selectStep(stepId) {
               preserveAspectRatio="none"
               aria-hidden="true"
             >
-<defs>
-                <marker id="flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4" markerHeight="4" orient="auto">
-                  <path d="M0 0 8 4 0 8z" fill="#ffffff" />
-                </marker>
-              </defs>
+              <template v-if="!customPath">
               <g v-for="(segment, index) in segments" :key="`${segment.route.id}-${index}`">
                 <path
                   class="route-line"
@@ -418,6 +702,12 @@ function selectStep(stepId) {
                   @pointerdown.stop
                   @click="selectSegment(segment, $event)"
                 />
+              </g>
+              </template>
+              <g v-if="customPath">
+                <path class="custom-route" :d="customPath" fill="none" :stroke="primaryRoute?.color || '#2563eb'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+                <path class="custom-flow" :d="customPath" fill="none" stroke="white" stroke-width="2" stroke-dasharray="2 18" stroke-linecap="round" />
+                <path class="custom-hit" :d="customPath" fill="none" stroke="transparent" stroke-width="22" @pointerdown.stop @click.stop="insertPathPoint($event)" />
               </g>
             </svg>
 
@@ -460,7 +750,7 @@ function selectStep(stepId) {
             </div>
 
             <div
-              v-else-if="selectedStep"
+              v-else-if="selectedStep && !editMode"
               class="route-popover"
               :class="{ 'is-below': selectedStepBelow }"
               :style="selectedStepStyle"
@@ -474,6 +764,21 @@ function selectStep(stepId) {
                 <li v-for="tip in selectedStep.tips" :key="tip">{{ tip }}</li>
               </ul>
             </div>
+
+          <template v-if="editMode">
+          <template v-for="(point, index) in drawPoints" :key="`draw-${index}`">
+            <button
+              v-if="!isStepPoint(point)"
+              type="button"
+              class="edit-handle"
+              :class="{ 'is-selected': selectedDrawIndex === index }"
+              :style="screenPoint(point)"
+              title="拖动调整控制点"
+              @pointerdown="startDrag(index, $event)"
+              @click.stop="selectedDrawIndex = index"
+            />
+          </template>
+          </template>
         </div>
       </div>
 
@@ -607,6 +912,15 @@ function selectStep(stepId) {
   border: 1px solid #e4e7ed;
   border-radius: 12px;
   background: #fff;
+}
+
+.speedrun-map-stage.is-editing {
+  cursor: default;
+}
+
+.custom-hit {
+  cursor: crosshair;
+  pointer-events: stroke;
 }
 
 .speedrun-map-stage {
@@ -972,6 +1286,259 @@ function selectStep(stepId) {
       font-size: 0.7rem;
     }
   }
+}
+
+.draw-bar {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border: 1px solid #dbe4f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.72rem;
+
+  button {
+    padding: 3px 8px;
+    border: 1px solid #d7dbe2;
+    border-radius: 6px;
+    background: #fff;
+    color: #475569;
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+
+  b {
+    margin-left: auto;
+    color: #0f766e;
+    font-weight: 500;
+  }
+}
+
+.edit-handle {
+  position: absolute;
+  z-index: 20;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #0284c7;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 45%);
+  cursor: grab;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+
+  &::before {
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    content: "";
+  }
+
+  &:hover,
+  &.is-selected {
+    background: #f59e0b;
+    box-shadow: 0 0 0 4px rgb(245 158 11 / 28%);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.custom-route {
+  opacity: 0.88;
+}
+
+.custom-flow {
+  animation: route-flow 1.35s linear infinite;
+  pointer-events: none;
+}
+
+.map-legend {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 6px 9px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 9px;
+  background: rgb(16 22 32 / 92%);
+  color: #dce6f5;
+  font-size: 0.7rem;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+  backdrop-filter: blur(8px);
+
+  b {
+    color: #ffd8a8;
+  }
+}
+
+.legend-flow {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+
+  i {
+    position: relative;
+    display: inline-block;
+    width: 22px;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #2563eb;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(90deg, transparent 0 6px, rgb(255 255 255 / 90%) 6px 8px);
+      content: "";
+      animation: legend-flow 1.2s linear infinite;
+    }
+  }
+}
+
+@keyframes legend-flow {
+  to { transform: translateX(8px); }
+}
+
+.legend-group-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: conic-gradient(#2563eb 0 120deg, #0891b2 120deg 240deg, #c2410c 240deg 360deg);
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.point-editor {
+  position: absolute;
+  top: 52px;
+  right: 10px;
+  z-index: 31;
+  display: grid;
+  width: 220px;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 9px;
+  background: rgb(16 22 32 / 95%);
+  color: #dce6f5;
+  font-size: 0.72rem;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
+  backdrop-filter: blur(8px);
+
+  strong {
+    color: #fff;
+    font-size: 0.78rem;
+  }
+
+  label {
+    display: grid;
+    gap: 3px;
+    color: #aab6c8;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 5px;
+    background: rgb(255 255 255 / 8%);
+    color: #fff;
+    font: inherit;
+    font-size: 0.72rem;
+    box-sizing: border-box;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  input[type="color"] {
+    height: 26px;
+    padding: 2px;
+  }
+}
+
+.group-editor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding-top: 4px;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+
+  select {
+    flex: 1;
+    min-width: 90px;
+  }
+
+  button {
+    padding: 3px 6px;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 5px;
+    background: rgb(255 255 255 / 8%);
+    color: #fff;
+    font: inherit;
+    font-size: 0.68rem;
+    cursor: pointer;
+  }
+}
+
+.draw-panel {
+  position: absolute;
+  top: 52px;
+  left: 10px;
+  z-index: 30;
+  display: grid;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 9px;
+  background: rgb(16 22 32 / 92%);
+  color: #dce6f5;
+  font-size: 0.7rem;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+  backdrop-filter: blur(8px);
+}
+
+.draw-hint { color: #aab6c8; }
+
+.draw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+
+  button {
+    padding: 3px 7px;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 6px;
+    background: rgb(255 255 255 / 7%);
+    color: #e8eef7;
+    font: inherit;
+    font-size: 0.7rem;
+    cursor: pointer;
+
+    &:hover { background: rgb(255 255 255 / 14%); }
+  }
+
+  b { color: #86efac; font-weight: 500; }
 }
 
 .speedrun-legend {

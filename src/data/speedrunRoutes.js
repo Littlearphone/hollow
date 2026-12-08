@@ -13,13 +13,21 @@ export const SPEEDRUN_STEPS = {
     point: [531.5, 1451],
     tips: ['开局正常走苔穴，优先拿丝之矛。', '不必清空小怪，保持移动。'],
   },
+  bellBeast: {
+    id: 'bellBeast',
+    title: '钟道兽',
+    area: '苔穴',
+    type: 'boss',
+    point: [443, 1375],
+    tips: ['开局没有爬墙，必须先打钟道兽，不能从起点直接往上走。', '打完钟道兽才能进入骸底镇并继续往深坞。'],
+  },
   boneBottom: {
     id: 'boneBottom',
-    title: '骸底镇 / 钟道兽',
+    title: '骸底镇',
     area: '骸底镇',
-    type: 'boss',
+    type: 'area',
     point: [607.9, 1355.4],
-    tips: ['拿丝之矛后打钟道兽，开深坞路线。', '破墙里的圣咏戒律可顺路换钱，但别绕远。'],
+    tips: ['打完钟道兽后进入骸底镇，补给并准备去深坞。', '这里开始才有继续向下的路线。'],
   },
   dash: {
     id: 'dash',
@@ -210,6 +218,7 @@ export const SPEEDRUN_STEPS = {
 
 const MIST_ROUTE = [
   'start',
+  'bellBeast',
   'boneBottom',
   'dash',
   'fourthChorus',

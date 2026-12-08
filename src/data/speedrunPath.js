@@ -1011,7 +1011,23 @@ export const SPEEDRUN_VIA = {
   ],
   "farFieldsStation>bellhartStation": [],
   "bellhartStationReturn>cityStation": [],
-  "shellwoodStation>blastedStepsStation": []
+  "shellwoodStation>blastedStepsStation": [],
+  "start>bellBeast": [
+    [
+      491.6,
+      1394.6
+    ],
+    [
+      474.1,
+      1387.4
+    ]
+  ],
+  "bellBeast>boneBottom": [
+    [
+      458.9,
+      1362.1
+    ]
+  ]
 }
 
 export const SPEEDRUN_VIA_META = {
@@ -1248,5 +1264,17 @@ export const SPEEDRUN_VIA_META = {
   },
   "shellwoodStation>blastedStepsStation": {
     "special": true
+  },
+  "start>bellBeast": {
+    "path": [
+      "Tut_01",
+      "Tut_03"
+    ]
+  },
+  "bellBeast>boneBottom": {
+    "path": [
+      "Tut_03",
+      "Bonetown"
+    ]
   }
 }
