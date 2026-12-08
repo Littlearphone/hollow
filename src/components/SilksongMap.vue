@@ -244,7 +244,7 @@ const bubbleStyle = computed(() => {
 
   if (bubbleSide.value) {
     const cardWidth = 300
-    const rawLeft = bubbleOnRight.value ? x + 36 : x - cardWidth - 36
+    const rawLeft = bubbleOnRight.value ? x + 20 : x - cardWidth - 20
     const left = Math.min(
       Math.max(rawLeft, 8),
       Math.max(8, stageSize.width - cardWidth - 8),
@@ -1229,9 +1229,8 @@ function statusClass(status) {
       bottom: auto;
       left: -7px;
       border: 7px solid transparent;
-      border-right: 7px solid rgb(16 22 32 / 96%);
+      border-right: 7px solid #3b4b61;
       border-left: 0;
-      filter: drop-shadow(0 0 2px rgb(255 255 255 / 42%));
       transform: translateY(-50%);
     }
 
@@ -1239,11 +1238,11 @@ function statusClass(status) {
       right: -7px;
       left: auto;
       border-right: 0;
-      border-left: 7px solid rgb(16 22 32 / 96%);
-      filter: drop-shadow(0 0 2px rgb(255 255 255 / 42%));
+      border-left: 7px solid #3b4b61;
     }
   }
 }
+
 
 .bubble-head {
   display: flex;
