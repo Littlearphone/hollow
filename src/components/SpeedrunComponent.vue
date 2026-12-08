@@ -171,9 +171,8 @@ const groupPopoverBelow = computed(
 const groupPopoverStyle = computed(() => {
   if (!activeGroup.value) return {}
   return {
-    left: `${(activeGroup.value.point[0] / SILKSONG_MAP_WIDTH) * 100}%`,
-    top: `${(activeGroup.value.point[1] / SILKSONG_MAP_HEIGHT) * 100}%`,
-    '--pop-scale': 1 / scale.value,
+    left: `${offset.x + (activeGroup.value.point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value}px`,
+    top: `${offset.y + (activeGroup.value.point[1] / SILKSONG_MAP_HEIGHT) * canvasHeight.value * scale.value}px`,
   }
 })
 
@@ -206,9 +205,8 @@ const selectedStepRoutes = computed(() => {
 const selectedStepStyle = computed(() => {
   if (!selectedStep.value) return {}
   return {
-    left: `${(selectedStep.value.point[0] / SILKSONG_MAP_WIDTH) * 100}%`,
-    top: `${(selectedStep.value.point[1] / SILKSONG_MAP_HEIGHT) * 100}%`,
-    '--pop-scale': 1 / scale.value,
+    left: `${offset.x + (selectedStep.value.point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value}px`,
+    top: `${offset.y + (selectedStep.value.point[1] / SILKSONG_MAP_HEIGHT) * canvasHeight.value * scale.value}px`,
   }
 })
 
@@ -228,9 +226,8 @@ function stepClass(step) {
 
 function nodeStyle(step) {
   return {
-    left: `${(step.point[0] / SILKSONG_MAP_WIDTH) * 100}%`,
-    top: `${(step.point[1] / SILKSONG_MAP_HEIGHT) * 100}%`,
-    '--node-scale': 1 / scale.value,
+    left: `${offset.x + (step.point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value}px`,
+    top: `${offset.y + (step.point[1] / SILKSONG_MAP_HEIGHT) * canvasHeight.value * scale.value}px`,
   }
 }
 
@@ -312,6 +309,8 @@ function selectStep(stepId) {
               />
             </svg>
 
+
+          </div>
             <button
               v-for="node in displayNodes"
               :key="node.id"
@@ -364,7 +363,6 @@ function selectStep(stepId) {
                 <li v-for="tip in selectedStep.tips" :key="tip">{{ tip }}</li>
               </ul>
             </div>
-          </div>
         </div>
       </div>
 
@@ -550,14 +548,14 @@ function selectStep(stepId) {
   color: #fff;
   cursor: pointer;
   place-items: center;
-  transform: translate(-50%, -50%) scale(var(--node-scale, 1));
+  transform: translate(-50%, -50%);
   box-shadow: 0 2px 8px rgb(0 0 0 / 42%);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 
   &:hover,
   &.is-selected {
     z-index: 5;
-    transform: translate(-50%, -50%) scale(calc(var(--node-scale, 1) * 1.2));
+    transform: translate(-50%, -50%) scale(1.2);
     box-shadow: 0 0 0 4px rgb(255 255 255 / 28%), 0 4px 12px rgb(0 0 0 / 45%);
   }
 
@@ -607,12 +605,10 @@ function selectStep(stepId) {
   box-shadow: 0 14px 40px rgb(0 0 0 / 45%);
   color: #e8eef7;
   backdrop-filter: blur(10px);
-  transform: translate(-50%, calc(-100% - 16px)) scale(var(--pop-scale, 1));
-  transform-origin: 50% 100%;
+  transform: translate(-50%, calc(-100% - 16px));
 
   &.is-below {
-    transform: translate(-50%, 16px) scale(var(--pop-scale, 1));
-    transform-origin: 50% 0;
+    transform: translate(-50%, 16px);
   }
 
   &::after {
