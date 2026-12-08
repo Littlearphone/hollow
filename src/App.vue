@@ -5,6 +5,7 @@ import AppFooter from '@/components/AppFooter.vue'
 import HollowEditor from '@/components/HollowEditor.vue'
 import LegalModal from '@/components/LegalModal.vue'
 import SilksongComponent from '@/components/SilksongComponent.vue'
+import SpeedrunComponent from '@/components/SpeedrunComponent.vue'
 import { useFileStore } from '@/stores/files.js'
 
 /**
@@ -21,6 +22,7 @@ const themeOverrides = {
 const TOOL_NAMES = {
   editor: '存档编辑',
   silksong: '丝之歌收集品',
+  speedrun: '速通路线',
 }
 
 const files = useFileStore()
@@ -58,13 +60,16 @@ onBeforeUnmount(() => {
 })
 
 function readInitialTool() {
-  return new URLSearchParams(window.location.search).get('tab') === 'silksong' ? 'silksong' : 'editor'
+  const tab = new URLSearchParams(window.location.search).get('tab')
+  if (tab === 'silksong') return 'silksong'
+  if (tab === 'speedrun') return 'speedrun'
+  return 'editor'
 }
 
 function syncToolToUrl(value) {
   const url = new URL(window.location.href)
-  if (value === 'silksong') {
-    url.searchParams.set('tab', 'silksong')
+  if (value === 'silksong' || value === 'speedrun') {
+    url.searchParams.set('tab', value)
   } else {
     url.searchParams.delete('tab')
   }
@@ -157,6 +162,16 @@ async function onDrop(event) {
             >
               丝之歌收集品
             </button>
+            <button
+              type="button"
+              class="tool-tab"
+              :class="{ 'is-active': activeTool === 'speedrun' }"
+              role="tab"
+              :aria-selected="activeTool === 'speedrun'"
+              @click="activeTool = 'speedrun'"
+            >
+              速通路线
+            </button>
           </nav>
 
           <div class="header-fill" />
@@ -179,6 +194,15 @@ async function onDrop(event) {
             aria-label="丝之歌收集品"
           >
             <SilksongComponent />
+          </section>
+
+          <section
+            v-show="activeTool === 'speedrun'"
+            class="tool-pane speedrun-pane"
+            role="tabpanel"
+            aria-label="速通路线"
+          >
+            <SpeedrunComponent />
           </section>
         </main>
 
@@ -317,6 +341,12 @@ async function onDrop(event) {
 }
 
 .silksong-pane {
+  padding: 0 20px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.speedrun-pane {
   padding: 0 20px;
   box-sizing: border-box;
   overflow-y: auto;
