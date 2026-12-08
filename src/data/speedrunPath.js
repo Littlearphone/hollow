@@ -367,8 +367,41 @@ export const SPEEDRUN_VIA = {
       419.9
     ]
   ],
+  "widow>shellwoodStation": [
+    [
+      1040.5,
+      1122
+    ],
+    [
+      960.8,
+      1093.9
+    ],
+    [
+      877.5,
+      1089.9
+    ],
+    [
+      812.6,
+      1114.3
+    ],
+    [
+      762.4,
+      1072.1
+    ]
+  ],
+  "blastedStepsStation>lastJudge": [
+    [
+      519.5,
+      916.2
+    ],
+    [
+      609.5,
+      805.2
+    ]
+  ],
   "farFieldsStation>bellhartStation": [],
-  "bellhartStationReturn>cityStation": []
+  "bellhartStationReturn>cityStation": [],
+  "shellwoodStation>blastedStepsStation": []
 }
 
 export const SPEEDRUN_VIA_META = {
@@ -557,10 +590,32 @@ export const SPEEDRUN_VIA_META = {
       "Cog_Dancers"
     ]
   },
+  "widow>shellwoodStation": {
+    "path": [
+      "Belltown",
+      "Belltown_07",
+      "Shellwood_01",
+      "Shellwood_02",
+      "Shellwood_16",
+      "Shellwood_03",
+      "Shellwood_19"
+    ]
+  },
+  "blastedStepsStation>lastJudge": {
+    "path": [
+      "Bellway_08",
+      "Coral_03",
+      "Coral_32",
+      "Coral_Judge_Arena"
+    ]
+  },
   "farFieldsStation>bellhartStation": {
     "special": true
   },
   "bellhartStationReturn>cityStation": {
+    "special": true
+  },
+  "shellwoodStation>blastedStepsStation": {
     "special": true
   }
 }

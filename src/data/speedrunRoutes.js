@@ -117,6 +117,23 @@ export const SPEEDRUN_STEPS = {
     point: [1478, 614],
     tips: ['从钟心镇坐钟道回圣堡，出站后往高庭方向走。'],
   },
+
+  shellwoodStation: {
+    id: 'shellwoodStation',
+    title: '甲木林车站',
+    area: '甲木林',
+    type: 'station',
+    point: [701, 1030],
+    tips: ['拿完爬墙后从甲木林车站往左去蚀阶。', '这条是正门路线的关键换乘点。'],
+  },
+  blastedStepsStation: {
+    id: 'blastedStepsStation',
+    title: '蚀阶车站',
+    area: '蚀阶',
+    type: 'station',
+    point: [452, 836],
+    tips: ['从甲木林车站到蚀阶车站，出站后往右上打末代裁决者。', '正门路线从这里开始进入蚀阶跳跳乐。'],
+  },
   sinner: {
     id: 'sinner',
     title: '罪途 / 正门',
@@ -224,6 +241,8 @@ const GATE_ROUTE = [
   'bellhart',
   'cling',
   'widow',
+  'shellwoodStation',
+  'blastedStepsStation',
   'lastJudge',
   'cogwork',
   'trobbio',
@@ -243,6 +262,7 @@ const TUBE_SEGMENTS = new Set(['highHalls>cradle'])
 const STATION_JUMPS = new Set([
   'farFieldsStation>bellhartStation',
   'bellhartStationReturn>cityStation',
+  'shellwoodStation>blastedStepsStation',
 ])
 
 const BACKTRACK_SEGMENTS = new Set(['clawline>upgrade', 'upgrade>bellhartStationReturn'])
