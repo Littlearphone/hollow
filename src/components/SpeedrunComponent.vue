@@ -104,13 +104,16 @@ function nodeStyle(step) {
   }
 }
 
-function segmentLine(segment) {
-  return {
-    x1: segment.fromPoint[0],
-    y1: segment.fromPoint[1],
-    x2: segment.toPoint[0],
-    y2: segment.toPoint[1],
-  }
+function segmentPath(segment, index) {
+  const [x1, y1] = segment.fromPoint
+  const [x2, y2] = segment.toPoint
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const distance = Math.hypot(dx, dy) || 1
+  const bend = Math.min(90, distance * 0.16) * (index % 2 === 1 ? -1 : 1)
+  const cx = Math.max(20, Math.min(SILKSONG_MAP_WIDTH - 20, (x1 + x2) / 2 - (dy / distance) * bend))
+  const cy = Math.max(20, Math.min(SILKSONG_MAP_HEIGHT - 20, (y1 + y2) / 2 + (dx / distance) * bend))
+  return `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`
 }
 
 function selectStep(stepId) {
@@ -124,21 +127,6 @@ function selectStep(stepId) {
       <div>
         <h2>5 小时速通</h2>
         <p>二幕假结局主线 · 当前为示意路线，点位后续继续校准</p>
-      </div>
-      <div class="route-switches" role="group" aria-label="速通路线">
-        <button
-          v-for="route in SPEEDRUN_ROUTES"
-          :key="route.id"
-          type="button"
-          class="route-switch"
-          :class="{ 'is-active': selectedRouteIds.includes(route.id) }"
-          :style="{ '--route-color': route.color }"
-          :aria-pressed="selectedRouteIds.includes(route.id)"
-          @click="toggleRoute(route.id)"
-        >
-          <span class="route-dot" />
-          {{ route.name }}
-        </button>
       </div>
     </div>
 
@@ -165,15 +153,17 @@ function selectStep(stepId) {
                 <path d="M0 0 10 5 0 10z" fill="#ffffff" />
               </marker>
             </defs>
-            <line
+            <path
               v-for="(segment, index) in segments"
               :key="`${segment.route.id}-${index}`"
-              v-bind="segmentLine(segment)"
+              :d="segmentPath(segment, index)"
+              fill="none"
               :stroke="segment.route.color"
               :stroke-dasharray="segment.backtrack ? '18 12' : '0'"
-              :stroke-width="segment.backtrack ? 7 : 9"
-              :opacity="selectedRouteIds.length > 1 ? 0.55 : 0.9"
+              :stroke-width="segment.backtrack ? 6 : 7"
+              :opacity="selectedRouteIds.length > 1 ? 0.5 : 0.82"
               stroke-linecap="round"
+              stroke-linejoin="round"
               marker-end="url(#route-arrow)"
             />
           </svg>
@@ -223,6 +213,23 @@ function selectStep(stepId) {
       </div>
 
       <aside class="speedrun-side">
+        <div class="route-switches" role="group" aria-label="速通路线">
+          <button
+            v-for="route in SPEEDRUN_ROUTES"
+            :key="route.id"
+            type="button"
+            class="route-switch"
+            :class="{ 'is-active': selectedRouteIds.includes(route.id) }"
+            :style="{ '--route-color': route.color }"
+            :aria-pressed="selectedRouteIds.includes(route.id)"
+            @click="toggleRoute(route.id)"
+          >
+            <span class="route-dot">路</span>
+            <span class="route-title">{{ route.name }}</span>
+            <b>{{ route.steps.length }}</b>
+          </button>
+        </div>
+
         <div v-if="primaryRoute" class="route-summary">
           <strong>{{ primaryRoute.name }}</strong>
           <span>{{ primaryRoute.target }}</span>
@@ -280,38 +287,70 @@ function selectStep(stepId) {
 }
 
 .route-switches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.route-switch {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  padding: 6px 10px;
-  border: 1px solid #d7dbe2;
-  border-radius: 9px;
-  background: #fff;
-  color: #5b6472;
-  font: inherit;
-  font-size: 0.76rem;
-  cursor: pointer;
-
-  &.is-active {
-    border-color: var(--route-color);
-    background: color-mix(in srgb, var(--route-color) 9%, #fff);
-    color: var(--route-color);
-    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: none;
   }
-}
 
-.route-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--route-color);
-}
+  .route-switch {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 9px 6px 6px;
+    border: 1px solid #e2e6ed;
+    border-radius: 9px;
+    background: #fff;
+    color: #4b5563;
+    font: inherit;
+    font-size: 0.78rem;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+
+    &:hover {
+      border-color: #c9d3e3;
+      background: #f8fafc;
+    }
+
+    &.is-active {
+      border-color: var(--route-color);
+      background: color-mix(in srgb, var(--route-color) 8%, #fff);
+      color: var(--route-color);
+      font-weight: 600;
+    }
+
+    b {
+      margin-left: auto;
+      color: #8a94a6;
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+  }
+
+  .route-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .route-dot {
+    display: grid;
+    flex: none;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: var(--route-color);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    place-items: center;
+  }
+
+
 
 .speedrun-layout {
   display: grid;
@@ -428,12 +467,14 @@ function selectStep(stepId) {
   z-index: 8;
   width: 300px;
   max-width: calc(100% - 16px);
+  box-sizing: border-box;
   padding: 12px 32px 12px 14px;
-  border: 1px solid #dbe4f0;
+  border: 1px solid rgb(255 255 255 / 16%);
   border-radius: 12px;
-  background: rgb(255 255 255 / 98%);
-  box-shadow: 0 12px 30px rgb(15 23 42 / 24%);
-  color: #334155;
+  background: rgb(16 22 32 / 96%);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 45%);
+  color: #e8eef7;
+  backdrop-filter: blur(10px);
   transform: translate(-50%, calc(-100% - 16px));
 
   &.is-below {
@@ -445,7 +486,7 @@ function selectStep(stepId) {
     bottom: -7px;
     left: 50%;
     border: 7px solid transparent;
-    border-top-color: rgb(255 255 255 / 98%);
+    border-top-color: rgb(16 22 32 / 96%);
     border-bottom: 0;
     content: "";
     transform: translateX(-50%);
@@ -455,12 +496,12 @@ function selectStep(stepId) {
     top: -7px;
     bottom: auto;
     border-top: 0;
-    border-bottom: 7px solid rgb(255 255 255 / 98%);
+    border-bottom: 7px solid rgb(16 22 32 / 96%);
   }
 
   h3 {
     margin: 3px 0 5px;
-    color: #1f2d3d;
+    color: #fff;
     font-size: 0.94rem;
   }
 
@@ -472,21 +513,21 @@ function selectStep(stepId) {
   }
 
   li {
-    color: #5b6472;
+    color: #dce6f5;
     font-size: 0.76rem;
     line-height: 1.5;
   }
 }
 
 .popover-kicker {
-  color: #2563eb;
+  color: #8bd3dd;
   font-size: 0.7rem;
   font-weight: 600;
 }
 
 .popover-route {
   margin: 0 0 7px;
-  color: #8a94a6;
+  color: #aab6c8;
   font-size: 0.68rem;
 }
 
@@ -499,7 +540,7 @@ function selectStep(stepId) {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #64748b;
+  color: #aab6c8;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
