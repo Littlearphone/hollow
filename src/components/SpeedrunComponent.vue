@@ -12,6 +12,13 @@ import {
 
 const selectedRouteIds = ref(['mist'])
 const selectedStepId = ref(null)
+const activeGroupId = ref(null)
+
+const FIXED_GROUPS = [
+  { key: 'bellhart', title: '钟心镇', point: [1096, 1122], radius: 58 },
+  { key: 'city', title: '圣堡车站 / 特罗比奥', point: [1483, 600], radius: 36 },
+  { key: 'cradle', title: '摇篮', point: [1350, 145], radius: 92 },
+]
 const stageRef = ref(null)
 const stageSize = reactive({ width: 0, height: 0 })
 const offset = reactive({ x: 0, y: 0 })
@@ -121,6 +128,66 @@ const selectedStep = computed(() =>
   selectedStepId.value ? SPEEDRUN_STEPS[selectedStepId.value] : null,
 )
 
+const activeGroup = computed(() =>
+  activeGroupId.value ? displayNodes.value.find((node) => node.id === activeGroupId.value) : null,
+)
+
+const displayNodes = computed(() => {
+  const result = []
+  for (const node of nodes.value) {
+    const group = FIXED_GROUPS.find(
+      (item) => Math.hypot(node.point[0] - item.point[0], node.point[1] - item.point[1]) <= item.radius,
+    )
+    if (!group) {
+      result.push(node)
+      continue
+    }
+    const id = `group:${group.key}`
+    let aggregate = result.find((entry) => entry.id === id)
+    if (!aggregate) {
+      aggregate = {
+        id,
+        title: group.title,
+        point: group.point,
+        type: 'group',
+        isGroup: true,
+        count: 0,
+        steps: [],
+      }
+      result.push(aggregate)
+    }
+    aggregate.count += 1
+    aggregate.steps.push(node)
+  }
+  return result
+})
+
+const groupPopoverBelow = computed(
+  () =>
+    Boolean(activeGroup.value) &&
+    activeGroup.value.point[1] / SILKSONG_MAP_HEIGHT < 0.3,
+)
+
+const groupPopoverStyle = computed(() => {
+  if (!activeGroup.value) return {}
+  return {
+    left: `${(activeGroup.value.point[0] / SILKSONG_MAP_WIDTH) * 100}%`,
+    top: `${(activeGroup.value.point[1] / SILKSONG_MAP_HEIGHT) * 100}%`,
+    '--pop-scale': 1 / scale.value,
+  }
+})
+
+function openGroup(group) {
+  selectedStepId.value = null
+  activeGroupId.value = group.id
+}
+
+function selectGroupStep(step) {
+  activeGroupId.value = null
+  selectedStepId.value = step.id
+}
+
+
 const activeStepList = computed(() => {
   if (!primaryRoute.value) return []
   return primaryRoute.value.steps.map((stepId, index) => ({
@@ -185,6 +252,7 @@ function segmentPath(segment, index) {
 }
 
 function selectStep(stepId) {
+  activeGroupId.value = null
   selectedStepId.value = stepId
 }
 </script>
@@ -230,20 +298,7 @@ function selectStep(stepId) {
               preserveAspectRatio="none"
               aria-hidden="true"
             >
-              <defs>
-                <marker
-                  id="route-arrow"
-                  viewBox="0 0 10 10"
-                  refX="8"
-                  refY="5"
-                  markerWidth="5"
-                  markerHeight="5"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M0 0 10 5 0 10z" fill="#ffffff" />
-                </marker>
-              </defs>
-              <path
+<path
                 v-for="(segment, index) in segments"
                 :key="`${segment.route.id}-${index}`"
                 :d="segmentPath(segment, index)"
@@ -254,26 +309,48 @@ function selectStep(stepId) {
                 :opacity="0.82"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                marker-end="url(#route-arrow)"
               />
             </svg>
 
             <button
-              v-for="node in nodes"
+              v-for="node in displayNodes"
               :key="node.id"
               type="button"
               class="route-node"
-              :class="[stepClass(node), { 'is-selected': selectedStepId === node.id }]"
+              :class="[stepClass(node), { 'is-selected': selectedStepId === node.id || activeGroupId === node.id, 'is-group': node.isGroup }]"
               :style="nodeStyle(node)"
               :title="node.title"
-              :aria-label="`${node.primaryIndex + 1}. ${node.title}`"
-              @click="selectStep(node.id)"
+              :aria-label="node.isGroup ? `${node.title}，${node.count} 个步骤` : `${node.primaryIndex + 1}. ${node.title}`"
+              @click="node.isGroup ? openGroup(node) : selectStep(node.id)"
             >
-              <span class="node-number">{{ node.primaryIndex + 1 }}</span>
+              <span class="node-number">{{ node.isGroup ? node.count : node.primaryIndex + 1 }}</span>
             </button>
 
             <div
-              v-if="selectedStep"
+              v-if="activeGroup"
+              class="route-popover group-popover"
+              :class="{ 'is-below': groupPopoverBelow }"
+              :style="groupPopoverStyle"
+              @click.stop
+            >
+              <button type="button" class="popover-close" title="关闭" aria-label="关闭" @click="activeGroupId = null">×</button>
+              <span class="popover-kicker">聚合点</span>
+              <h3>{{ activeGroup.title }}</h3>
+              <div class="group-steps">
+                <button
+                  v-for="step in activeGroup.steps"
+                  :key="step.id"
+                  type="button"
+                  @click="selectGroupStep(step)"
+                >
+                  <b>{{ step.primaryIndex + 1 }}</b>
+                  <span>{{ step.title }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div
+              v-else-if="selectedStep"
               class="route-popover"
               :class="{ 'is-below': selectedStepBelow }"
               :style="selectedStepStyle"
@@ -703,6 +780,46 @@ function selectStep(stepId) {
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
+}
+
+.route-node.is-group {
+  width: 30px;
+  height: 30px;
+  background: #334155;
+}
+
+.group-popover {
+  width: 276px;
+}
+
+.group-steps {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+
+  button {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    padding: 5px 7px;
+    border: 1px solid rgb(255 255 255 / 14%);
+    border-radius: 7px;
+    background: rgb(255 255 255 / 6%);
+    color: #e8eef7;
+    font: inherit;
+    font-size: 0.76rem;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: rgb(255 255 255 / 13%);
+    }
+
+    b {
+      color: #8bd3dd;
+      font-size: 0.7rem;
+    }
+  }
 }
 
 .speedrun-legend {
