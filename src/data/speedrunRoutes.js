@@ -136,11 +136,11 @@ export const SPEEDRUN_STEPS = {
   },
   sinner: {
     id: 'sinner',
-    title: '罪途 / 正门',
+    title: '罪途',
     area: '罪途',
-    type: 'branch',
+    type: 'area',
     point: [1958.4, 945.2],
-    tips: ['正门路线更稳，但需要打连战和末代裁决者。', '不熟迷瘴时选这条。'],
+    tips: ['从钟心镇经灰沼进入罪途，再往迷瘴入口走。', '这里是迷瘴路线的必经区域；正门路线不走这里。'],
   },
   lastJudge: {
     id: 'lastJudge',
@@ -218,6 +218,7 @@ const MIST_ROUTE = [
   'bellhart',
   'cling',
   'widow',
+  'sinner',
   'mist',
   'phantom',
   'cogwork',
@@ -257,6 +258,10 @@ const GATE_ROUTE = [
 
 
 const MAZE_SEGMENTS = new Set(['mist>phantom'])
+const SEGMENT_OFFSETS = {
+  'cling>widow': 5,
+  'clawline>upgrade': -5,
+}
 
 const STATION_JUMPS = new Set([
   'farFieldsStation>bellhartStation',
@@ -284,6 +289,7 @@ function createRoute(id, name, color, steps) {
         backtrack: BACKTRACK_SEGMENTS.has(key),
         stationJump: STATION_JUMPS.has(key),
         special: MAZE_SEGMENTS.has(key),
+        offset: SEGMENT_OFFSETS[key] || 0,
       }
     }),
   }

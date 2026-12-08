@@ -13,6 +13,7 @@ import {
 const selectedRouteIds = ref(['mist'])
 const selectedStepId = ref(null)
 const activeGroupId = ref(null)
+const selectedSegmentKey = ref(null)
 
 const FIXED_GROUPS = [
   { key: 'bellhart', title: '钟心镇', point: [1096, 1122], radius: 58 },
@@ -96,11 +97,11 @@ const primaryRoute = computed(() => activeRoutes.value[0] || null)
 const segments = computed(() => {
   const result = []
   for (const route of activeRoutes.value) {
-    for (const segment of route.segments) {
+    route.segments.forEach((segment, routeIndex) => {
       const from = SPEEDRUN_STEPS[segment.from]
       const to = SPEEDRUN_STEPS[segment.to]
-      result.push({ ...segment, route, fromPoint: from.point, toPoint: to.point })
-    }
+      result.push({ ...segment, route, routeIndex, fromPoint: from.point, toPoint: to.point })
+    })
   }
   return result
 })
@@ -177,11 +178,13 @@ const groupPopoverStyle = computed(() => {
 })
 
 function openGroup(group) {
+  selectedSegmentKey.value = null
   selectedStepId.value = null
   activeGroupId.value = group.id
 }
 
 function selectGroupStep(step) {
+  selectedSegmentKey.value = null
   activeGroupId.value = null
   selectedStepId.value = step.id
 }
@@ -218,6 +221,68 @@ const selectedStepBelow = computed(
 
 function toggleRoute(routeId) {
   selectedRouteIds.value = [routeId]
+  selectedSegmentKey.value = null
+  selectedStepId.value = null
+  activeGroupId.value = null
+}
+
+const NODE_COLORS = {
+  start: '#2563eb',
+  boss: '#c2410c',
+  ability: '#0f766e',
+  guide: '#b7791f',
+  branch: '#7c3aed',
+  backtrack: '#64748b',
+  end: '#be123c',
+  station: '#0891b2',
+  area: '#2563eb',
+  item: '#7c3aed',
+}
+
+function nodeColor(type) {
+  return NODE_COLORS[type] || '#475569'
+}
+
+function nodeBackground(node) {
+  if (!node.isGroup) return nodeColor(node.type)
+  const colors = [...new Set(node.steps.map((step) => nodeColor(step.type)))]
+  if (colors.length < 2) return colors[0]
+  const span = 360 / colors.length
+  return `conic-gradient(${colors.map((color, index) => `${color} ${index * span}deg ${(index + 1) * span}deg`).join(', ')})`
+}
+
+function segmentKey(segment) {
+  return `${segment.route.id}:${segment.routeIndex}`
+}
+
+const selectedSegment = computed(() =>
+  selectedSegmentKey.value
+    ? segments.value.find((segment) => segmentKey(segment) === selectedSegmentKey.value)
+    : null,
+)
+
+function isSegmentActive(segment) {
+  if (selectedSegment.value) {
+    const ends = new Set([selectedSegment.value.from, selectedSegment.value.to])
+    return ends.has(segment.from) || ends.has(segment.to)
+  }
+  const ids = activeGroup.value
+    ? activeGroup.value.steps.map((step) => step.id)
+    : selectedStepId.value
+      ? [selectedStepId.value]
+      : []
+  return ids.includes(segment.from) || ids.includes(segment.to)
+}
+
+function isSegmentSelected(segment) {
+  return selectedSegmentKey.value === segmentKey(segment)
+}
+
+function selectSegment(segment, event) {
+  event?.stopPropagation()
+  selectedSegmentKey.value = segmentKey(segment)
+  selectedStepId.value = null
+  activeGroupId.value = null
 }
 
 function stepClass(step) {
@@ -228,6 +293,7 @@ function nodeStyle(step) {
   return {
     left: `${offset.x + (step.point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value}px`,
     top: `${offset.y + (step.point[1] / SILKSONG_MAP_HEIGHT) * canvasHeight.value * scale.value}px`,
+    background: nodeBackground(step),
   }
 }
 
@@ -236,7 +302,21 @@ function segmentPath(segment, index) {
   const [x2, y2] = segment.toPoint
   const via = segment.via || []
   if (segment.stationJump || segment.special || via.length) {
-    const points = [[x1, y1], ...via, [x2, y2]]
+    let points = [[x1, y1], ...via, [x2, y2]]
+    if ((segment.stationJump || segment.special) && via.length === 0) {
+      points.splice(1, 0, [(x1 + x2) / 2, (y1 + y2) / 2])
+    }
+    if (segment.offset && points.length > 2) {
+      points = points.map(([x, y], i) => {
+        if (i === 0 || i === points.length - 1) return [x, y]
+        const [px, py] = points[i - 1]
+        const [nx, ny] = points[i + 1]
+        const dx = nx - px
+        const dy = ny - py
+        const length = Math.hypot(dx, dy) || 1
+        return [x - (dy / length) * segment.offset, y + (dx / length) * segment.offset]
+      })
+    }
     return points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
   }
   const dx = x2 - x1
@@ -249,6 +329,7 @@ function segmentPath(segment, index) {
 }
 
 function selectStep(stepId) {
+  selectedSegmentKey.value = null
   activeGroupId.value = null
   selectedStepId.value = stepId
 }
@@ -291,22 +372,47 @@ function selectStep(stepId) {
             <img :src="mapImage" alt="丝之歌速通路线地图" draggable="false" />
             <svg
               class="route-svg"
+              :class="{ 'has-selection': selectedStepId || activeGroupId || selectedSegmentKey }"
               :viewBox="`0 0 ${SILKSONG_MAP_WIDTH} ${SILKSONG_MAP_HEIGHT}`"
               preserveAspectRatio="none"
               aria-hidden="true"
             >
-<path
-                v-for="(segment, index) in segments"
-                :key="`${segment.route.id}-${index}`"
-                :d="segmentPath(segment, index)"
-                fill="none"
-                :stroke="segment.route.color"
-                :stroke-dasharray="(segment.backtrack || segment.stationJump || segment.special) ? '14 10' : '0'"
-                :stroke-width="segment.backtrack ? 5 : 7"
-                :opacity="0.82"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
+<defs>
+                <marker id="flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4" markerHeight="4" orient="auto">
+                  <path d="M0 0 8 4 0 8z" fill="#ffffff" />
+                </marker>
+              </defs>
+              <g v-for="(segment, index) in segments" :key="`${segment.route.id}-${index}`">
+                <path
+                  class="route-line"
+                  :class="{ 'is-active': isSegmentActive(segment), 'is-selected': isSegmentSelected(segment) }"
+                  :d="segmentPath(segment, index)"
+                  fill="none"
+                  :stroke="segment.route.color"
+                  stroke-width="6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  class="route-flow"
+                  :class="{ 'is-active': isSegmentActive(segment), 'is-selected': isSegmentSelected(segment) }"
+                  :d="segmentPath(segment, index)"
+                  fill="none"
+                  stroke="rgb(255 255 255 / 78%)"
+                  stroke-width="3"
+                  stroke-dasharray="2 18"
+                  stroke-linecap="round"
+                />
+                <path
+                  class="route-hit"
+                  :d="segmentPath(segment, index)"
+                  fill="none"
+                  stroke="transparent"
+                  stroke-width="20"
+                  @pointerdown.stop
+                  @click="selectSegment(segment, $event)"
+                />
+              </g>
             </svg>
 
 
@@ -322,7 +428,6 @@ function selectStep(stepId) {
               :aria-label="node.isGroup ? `${node.title}，${node.count} 个步骤` : `${node.primaryIndex + 1}. ${node.title}`"
               @click="node.isGroup ? openGroup(node) : selectStep(node.id)"
             >
-              <span class="node-number">{{ node.isGroup ? node.count : node.primaryIndex + 1 }}</span>
             </button>
 
             <div
@@ -535,12 +640,55 @@ function selectStep(stepId) {
   pointer-events: none;
 }
 
+.route-line {
+  opacity: 0.86;
+  transition: opacity 0.15s ease, stroke-width 0.15s ease;
+}
+
+.route-line.is-active {
+  opacity: 1;
+  stroke-width: 7;
+}
+
+.route-line.is-selected {
+  stroke-width: 9;
+}
+
+.route-hit {
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+.route-svg.has-selection .route-line:not(.is-active) {
+  opacity: 0.16;
+}
+
+.route-flow.is-selected {
+  stroke-width: 4;
+}
+
+.route-flow {
+  opacity: 0.95;
+  animation: route-flow 1.35s linear infinite;
+  pointer-events: none;
+}
+
+.route-svg.has-selection .route-flow:not(.is-active) {
+  opacity: 0.1;
+}
+
+@keyframes route-flow {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+
 .route-node {
   position: absolute;
   z-index: 2;
   display: grid;
-  width: 26px;
-  height: 26px;
+  width: 12px;
+  height: 12px;
   padding: 0;
   border: 2px solid #fff;
   border-radius: 50%;
@@ -549,14 +697,21 @@ function selectStep(stepId) {
   cursor: pointer;
   place-items: center;
   transform: translate(-50%, -50%);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 42%);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 50%);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
+
+  &::before {
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    content: "";
+  }
 
   &:hover,
   &.is-selected {
     z-index: 5;
-    transform: translate(-50%, -50%) scale(1.2);
-    box-shadow: 0 0 0 4px rgb(255 255 255 / 28%), 0 4px 12px rgb(0 0 0 / 45%);
+    transform: translate(-50%, -50%) scale(1.45);
+    box-shadow: 0 0 0 3px rgb(255 255 255 / 35%), 0 2px 8px rgb(0 0 0 / 45%);
   }
 
   &.is-boss {
@@ -771,17 +926,12 @@ function selectStep(stepId) {
   }
 }
 
-.node-number {
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-}
+
 
 .route-node.is-group {
-  width: 30px;
-  height: 30px;
-  background: #334155;
+  width: 18px;
+  height: 18px;
+  border-width: 2.5px;
 }
 
 .group-popover {
@@ -851,7 +1001,6 @@ function selectStep(stepId) {
   vertical-align: middle;
 
   &.is-backtrack {
-    border-top-style: dashed;
     border-top-color: #64748b;
   }
 }

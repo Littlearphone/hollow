@@ -100,7 +100,7 @@ export const SPEEDRUN_VIA = {
       1122
     ]
   ],
-  "widow>mist": [
+  "widow>sinner": [
     [
       1176.3,
       1095.4
@@ -136,6 +136,20 @@ export const SPEEDRUN_VIA = {
     [
       1688.4,
       931.5
+    ],
+    [
+      1700.8,
+      868.8
+    ],
+    [
+      1854,
+      869.3
+    ]
+  ],
+  "sinner>mist": [
+    [
+      1854,
+      869.3
     ],
     [
       1564.4,
@@ -493,7 +507,7 @@ export const SPEEDRUN_VIA_META = {
       "Belltown"
     ]
   },
-  "widow>mist": {
+  "widow>sinner": {
     "path": [
       "Belltown",
       "Belltown_06",
@@ -505,6 +519,15 @@ export const SPEEDRUN_VIA_META = {
       "Greymoor_03",
       "Dust_01",
       "Dust_02",
+      "Dust_05",
+      "Dust_06",
+      "Dust_11"
+    ]
+  },
+  "sinner>mist": {
+    "path": [
+      "Dust_11",
+      "Dust_06",
       "Dust_05"
     ]
   },
