@@ -215,6 +215,6 @@ function createRoute(id, name, color, steps) {
 }
 
 export const SPEEDRUN_ROUTES = [
-  createRoute('mist', '5小时 · 迷瘴快线', '#2563eb', MIST_ROUTE),
-  createRoute('gate', '5小时 · 正门稳妥', '#e8590c', GATE_ROUTE),
+  createRoute('mist', '迷瘴快线', '#2563eb', MIST_ROUTE),
+  createRoute('gate', '正门稳妥', '#e8590c', GATE_ROUTE),
 ]

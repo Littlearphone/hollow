@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import mapImage from '@/assets/silksong-map.webp'
 import {
   SILKSONG_MAP_HEIGHT,
@@ -12,6 +12,44 @@ import {
 
 const selectedRouteIds = ref(['mist'])
 const selectedStepId = ref(null)
+const stageRef = ref(null)
+const stageSize = reactive({ width: 0, height: 0 })
+const offset = reactive({ x: 0, y: 0 })
+let panState = null
+
+const MAP_ASPECT = SILKSONG_MAP_WIDTH / SILKSONG_MAP_HEIGHT
+const canvasHeight = computed(() => stageSize.width / MAP_ASPECT)
+const canvasStyle = computed(() => ({
+  width: `${stageSize.width}px`,
+  height: `${canvasHeight.value}px`,
+  transform: `translate(${offset.x}px, ${offset.y}px)`,
+}))
+
+function onPanDown(event) {
+  if (event.target.closest('.route-node, .route-popover')) return
+  panState = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }
+  event.currentTarget.setPointerCapture?.(event.pointerId)
+}
+
+function onPanMove(event) {
+  if (!panState) return
+  offset.x = panState.ox + event.clientX - panState.x
+  offset.y = panState.oy + event.clientY - panState.y
+}
+
+function onPanUp() {
+  panState = null
+}
+
+let resizeObserver
+onMounted(() => {
+  resizeObserver = new ResizeObserver(([entry]) => {
+    stageSize.width = entry.contentRect.width
+    stageSize.height = entry.contentRect.height
+  })
+  resizeObserver.observe(stageRef.value)
+})
+onBeforeUnmount(() => resizeObserver?.disconnect())
 
 const activeRoutes = computed(() =>
   SPEEDRUN_ROUTES.filter((route) => selectedRouteIds.value.includes(route.id)),
@@ -84,13 +122,7 @@ const selectedStepBelow = computed(
 )
 
 function toggleRoute(routeId) {
-  const current = selectedRouteIds.value
-  if (current.includes(routeId)) {
-    if (current.length === 1) return
-    selectedRouteIds.value = current.filter((id) => id !== routeId)
-    return
-  }
-  selectedRouteIds.value = [...current, routeId]
+  selectedRouteIds.value = [routeId]
 }
 
 function stepClass(step) {
@@ -123,11 +155,7 @@ function selectStep(stepId) {
 
 <template>
   <section class="speedrun">
-    <div class="speedrun-head">
-      <div>
-        <h2>5 小时速通</h2>
-        <p>二幕假结局主线 · 当前为示意路线，点位后续继续校准</p>
-      </div>
+    <div class="speedrun-topbar">
       <div class="route-switches" role="group" aria-label="速通路线">
         <button
           v-for="route in SPEEDRUN_ROUTES"
@@ -142,98 +170,88 @@ function selectStep(stepId) {
           <span class="route-count">{{ route.steps.length }}</span>
         </button>
       </div>
+      <div class="speedrun-legend">
+        <span><i class="legend-line is-forward" />前进</span>
+        <span><i class="legend-line is-backtrack" />回头</span>
+        <span><b>?</b> 攻略</span>
+        <button type="button" class="map-reset" @click="offset.x = 0; offset.y = 0">复位</button>
+      </div>
     </div>
 
     <div class="speedrun-layout">
       <div class="speedrun-map-card">
-        <div class="speedrun-map-stage">
-          <img :src="mapImage" alt="丝之歌速通路线地图" draggable="false" />
-          <svg
-            class="route-svg"
-            :viewBox="`0 0 ${SILKSONG_MAP_WIDTH} ${SILKSONG_MAP_HEIGHT}`"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <defs>
-              <marker
-                id="route-arrow"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="5"
-                markerHeight="5"
-                orient="auto-start-reverse"
-              >
-                <path d="M0 0 10 5 0 10z" fill="#ffffff" />
-              </marker>
-            </defs>
-            <path
-              v-for="(segment, index) in segments"
-              :key="`${segment.route.id}-${index}`"
-              :d="segmentPath(segment, index)"
-              fill="none"
-              :stroke="segment.route.color"
-              :stroke-dasharray="segment.backtrack ? '18 12' : '0'"
-              :stroke-width="segment.backtrack ? 6 : 7"
-              :opacity="selectedRouteIds.length > 1 ? 0.5 : 0.82"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              marker-end="url(#route-arrow)"
-            />
-          </svg>
+        <div ref="stageRef" class="speedrun-map-stage">
+          <div class="speedrun-map-canvas" :style="canvasStyle" @pointerdown="onPanDown" @pointermove="onPanMove" @pointerup="onPanUp" @pointercancel="onPanUp">
+            <img :src="mapImage" alt="丝之歌速通路线地图" draggable="false" />
+            <svg
+              class="route-svg"
+              :viewBox="`0 0 ${SILKSONG_MAP_WIDTH} ${SILKSONG_MAP_HEIGHT}`"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <marker
+                  id="route-arrow"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="5"
+                  markerHeight="5"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0 10 5 0 10z" fill="#ffffff" />
+                </marker>
+              </defs>
+              <path
+                v-for="(segment, index) in segments"
+                :key="`${segment.route.id}-${index}`"
+                :d="segmentPath(segment, index)"
+                fill="none"
+                :stroke="segment.route.color"
+                :stroke-dasharray="segment.backtrack ? '18 12' : '0'"
+                :stroke-width="segment.backtrack ? 6 : 7"
+                :opacity="0.82"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                marker-end="url(#route-arrow)"
+              />
+            </svg>
 
-          <button
-            v-for="node in nodes"
-            :key="node.id"
-            type="button"
-            class="route-node"
-            :class="[stepClass(node), { 'is-selected': selectedStepId === node.id }]"
-            :style="nodeStyle(node)"
-            :title="node.title"
-            :aria-label="`${node.primaryIndex + 1}. ${node.title}`"
-            @click="selectStep(node.id)"
-          >
-            <span class="node-index">{{ node.primaryIndex + 1 }}</span>
-            <span class="node-glyph">{{ node.type === 'guide' ? '?' : node.type === 'start' ? '起' : node.type === 'end' ? '终' : node.type === 'backtrack' ? '回' : node.type === 'ability' ? '能' : node.type === 'branch' ? '岔' : '战' }}</span>
-          </button>
-
-          <div
-            v-if="selectedStep"
-            class="route-popover"
-            :class="{ 'is-below': selectedStepBelow }"
-            :style="selectedStepStyle"
-            @click.stop
-          >
-            <button type="button" class="popover-close" title="关闭" aria-label="关闭" @click="selectedStepId = null">
-              ×
+            <button
+              v-for="node in nodes"
+              :key="node.id"
+              type="button"
+              class="route-node"
+              :class="[stepClass(node), { 'is-selected': selectedStepId === node.id }]"
+              :style="nodeStyle(node)"
+              :title="node.title"
+              :aria-label="`${node.primaryIndex + 1}. ${node.title}`"
+              @click="selectStep(node.id)"
+            >
+              <span class="node-index">{{ node.primaryIndex + 1 }}</span>
+              <span class="node-glyph">{{ node.type === 'guide' ? '?' : node.type === 'start' ? '起' : node.type === 'end' ? '终' : node.type === 'backtrack' ? '回' : node.type === 'ability' ? '能' : node.type === 'branch' ? '岔' : '战' }}</span>
             </button>
-            <span class="popover-kicker">{{ selectedStep.area }}</span>
-            <h3>{{ selectedStep.title }}</h3>
-            <p v-if="selectedStepRoutes.length" class="popover-route">
-              {{ selectedStepRoutes.join(' / ') }}
-            </p>
-            <ul>
-              <li v-for="tip in selectedStep.tips" :key="tip">{{ tip }}</li>
-            </ul>
-          </div>
-        </div>
 
-        <div class="speedrun-legend">
-          <span><i class="legend-line is-forward" />前进</span>
-          <span><i class="legend-line is-backtrack" />回头</span>
-          <span><b>?</b> 攻略点</span>
-          <span class="legend-note">点击节点查看说明</span>
+            <div
+              v-if="selectedStep"
+              class="route-popover"
+              :class="{ 'is-below': selectedStepBelow }"
+              :style="selectedStepStyle"
+              @click.stop
+            >
+              <button type="button" class="popover-close" title="关闭" aria-label="关闭" @click="selectedStepId = null">×</button>
+              <span class="popover-kicker">{{ selectedStep.area }}</span>
+              <h3>{{ selectedStep.title }}</h3>
+              <p v-if="selectedStepRoutes.length" class="popover-route">{{ selectedStepRoutes.join(' / ') }}</p>
+              <ul>
+                <li v-for="tip in selectedStep.tips" :key="tip">{{ tip }}</li>
+              </ul>
+            </div>
+          </div>
         </div>
       </div>
 
       <aside class="speedrun-side">
-
-        <div v-if="primaryRoute" class="route-summary">
-          <strong>{{ primaryRoute.name }}</strong>
-          <span>{{ primaryRoute.target }}</span>
-          <small v-if="selectedRouteIds.length > 1">正在对照 {{ selectedRouteIds.length }} 条路线</small>
-        </div>
-
         <div class="step-list">
           <button
             v-for="step in activeStepList"
@@ -244,10 +262,7 @@ function selectStep(stepId) {
             @click="selectStep(step.id)"
           >
             <span class="step-number">{{ step.index + 1 }}</span>
-            <span class="step-copy">
-              <strong>{{ step.title }}</strong>
-              <small>{{ step.area }}</small>
-            </span>
+            <span class="step-copy"><strong>{{ step.title }}</strong></span>
           </button>
         </div>
       </aside>
@@ -257,9 +272,12 @@ function selectStep(stepId) {
 
 <style scoped lang="scss">
 .speedrun {
+  display: flex;
+  height: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 14px 18px 18px;
+  flex-direction: column;
+  padding: 12px 18px 14px;
   box-sizing: border-box;
 }
 
@@ -332,19 +350,32 @@ function selectStep(stepId) {
   text-align: center;
 }
 
+
+
+.speedrun-topbar {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
 .speedrun-layout {
-  --map-h: min(calc(100vh - 250px), calc((100vw - 232px) * 0.715));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 310px;
-  gap: 14px;
-  align-items: stretch;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 224px;
+  gap: 10px;
+  min-height: 0;
 }
 
 .speedrun-map-card {
+  position: relative;
   display: flex;
+  flex: 1;
   min-width: 0;
+  min-height: 0;
   flex-direction: column;
-  justify-content: center;
   padding: 8px;
   border: 1px solid #e4e7ed;
   border-radius: 12px;
@@ -353,18 +384,29 @@ function selectStep(stepId) {
 
 .speedrun-map-stage {
   position: relative;
-  width: min(100%, calc(var(--map-h) * 2562 / 1832));
-  height: var(--map-h);
+  flex: 1;
+  width: 100%;
+  min-height: 0;
   margin: 0 auto;
   overflow: hidden;
   border-radius: 8px;
   background: #0b111b;
+  cursor: grab;
+  touch-action: none;
+}
+
+.speedrun-map-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
 
   > img {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: fill;
     user-select: none;
   }
 }
@@ -531,12 +573,107 @@ function selectStep(stepId) {
   cursor: pointer;
 }
 
+.step-rail {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 2px 2px 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+
+  &::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: #cbd5e1;
+  }
+}
+
+.step-chip {
+  display: flex;
+  flex: none;
+  gap: 7px;
+  align-items: center;
+  width: 188px;
+  padding: 7px 9px;
+  border: 1px solid #e2e6ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #4b5563;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &.is-selected {
+    border-color: #b8cdf8;
+    background: #f1f6ff;
+  }
+}
+
+.steps-toggle {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  margin-left: 6px;
+  padding: 5px 10px;
+  border: 1px solid #d7dbe2;
+  border-radius: 9px;
+  background: #fff;
+  color: #5b6472;
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+
+  span {
+    min-width: 17px;
+    padding: 1px 4px;
+    border-radius: 999px;
+    background: #eef2f7;
+    color: #8a94a6;
+    font-size: 0.68rem;
+    text-align: center;
+  }
+}
+
+.steps-drawer {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  display: flex;
+  width: 252px;
+  max-height: calc(100% - 16px);
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px;
+  overflow-y: auto;
+  border: 1px solid #e2e6ed;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 97%);
+  box-shadow: 0 10px 26px rgb(15 23 42 / 18%);
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+
+  &::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: #cbd5e1;
+  }
+}
+
 .speedrun-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 6px 12px;
   align-items: center;
-  padding: 8px 4px 2px;
+  padding: 0;
   color: #7a828e;
   font-size: 0.7rem;
 
@@ -563,12 +700,22 @@ function selectStep(stepId) {
   margin-left: auto;
 }
 
+.map-reset {
+  padding: 2px 7px;
+  border: 1px solid #d7dbe2;
+  border-radius: 7px;
+  background: #fff;
+  color: #5b6472;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
 .speedrun-side {
   display: flex;
-  height: var(--map-h);
-  flex-direction: column;
-  gap: 10px;
   min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .route-summary {
@@ -614,9 +761,9 @@ function selectStep(stepId) {
 
 .step-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
-  padding: 7px 8px;
+  padding: 4px 6px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: #fff;
@@ -635,8 +782,8 @@ function selectStep(stepId) {
 .step-number {
   display: grid;
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #eef2f7;
   color: #64748b;
@@ -667,7 +814,7 @@ function selectStep(stepId) {
 
   strong {
     color: #1f2d3d;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: 500;
   }
 

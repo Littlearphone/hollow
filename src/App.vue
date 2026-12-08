@@ -22,7 +22,7 @@ const themeOverrides = {
 const TOOL_NAMES = {
   editor: '存档编辑',
   silksong: '丝之歌收集品',
-  speedrun: '速通路线',
+  speedrun: '5小时速通',
 }
 
 const files = useFileStore()
@@ -170,7 +170,7 @@ async function onDrop(event) {
               :aria-selected="activeTool === 'speedrun'"
               @click="activeTool = 'speedrun'"
             >
-              速通路线
+              5小时速通
             </button>
           </nav>
 
@@ -206,7 +206,7 @@ async function onDrop(event) {
           </section>
         </main>
 
-        <AppFooter @open-legal="legalOpen = true" />
+        <AppFooter v-if="activeTool !== 'speedrun'" @open-legal="legalOpen = true" />
       </div>
 
       <LegalModal v-model:show="legalOpen" />
@@ -349,7 +349,7 @@ async function onDrop(event) {
 .speedrun-pane {
   padding: 0 20px;
   box-sizing: border-box;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .drop-overlay {
