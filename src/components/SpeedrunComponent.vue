@@ -56,7 +56,16 @@ const canvasStyle = computed(() => ({
 
 function onPanDown(event) {
   if (event.button !== 0) return
-  if (event.target.closest('.route-node, .route-popover')) return
+  if (event.target.closest('.route-node, .route-popover, .edit-handle, .virtual-point, .point-editor, .map-legend')) return
+  if (editMode.value) {
+    const point = eventToMap(event)
+    const info = nearestPathInfo(point)
+    const threshold = 24 / (scale.value * Math.max(1, stageSize.width) / SILKSONG_MAP_WIDTH)
+    if (info && info.distance < threshold) {
+      startLineDrag(event)
+      return
+    }
+  }
   panState = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }
   panMoved = false
   event.currentTarget.setPointerCapture?.(event.pointerId)
@@ -155,7 +164,7 @@ function deleteSelectedStep() {
 }
 
 function startLineDrag(event) {
-  if (!editMode.value) return
+  if (!editMode.value || event.button !== 0) return
   event.preventDefault()
   event.stopPropagation()
   const point = eventToMap(event)
@@ -1060,7 +1069,7 @@ function selectStep(stepId) {
               <g v-if="customPath">
                 <path class="custom-route" :d="customPath" fill="none" :stroke="primaryRoute?.color || '#2563eb'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
                 <path class="custom-flow" :d="customPath" fill="none" stroke="white" stroke-width="2" stroke-dasharray="2 18" stroke-linecap="round" />
-                <path v-if="editMode" class="custom-hit" :d="customPath" fill="none" stroke="transparent" stroke-width="28" @pointerdown="startLineDrag($event)" />
+                <path v-if="editMode" class="custom-hit" :d="customPath" fill="none" stroke="transparent" stroke-width="36" @pointerdown="startLineDrag($event)" />
               </g>
             </svg>
 
