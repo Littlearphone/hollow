@@ -17,7 +17,7 @@ const activeGroupId = ref(null)
 const selectedSegmentKey = ref(null)
 
 const editorData = ref(JSON.parse(JSON.stringify(defaultEditorData)))
-const editMode = ref(false)
+const editMode = ref(import.meta.env.DEV)
 const editTool = ref('point')
 const editorLoaded = ref(false)
 const saveState = ref('')
@@ -55,17 +55,54 @@ const canvasStyle = computed(() => ({
 }))
 
 function onPanDown(event) {
-  if (event.button !== 0) return
-  if (event.target.closest('.route-node, .route-popover, .edit-handle, .virtual-point, .point-editor, .map-legend')) return
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  if (event.target.closest('.point-editor, .map-legend, .route-popover')) return
+
   if (editMode.value) {
     const point = eventToMap(event)
+    const pointer = screenXY(point)
+
+    let nodeHit = null
+    let nodeDistance = Infinity
+    for (const node of displayNodes.value) {
+      const screen = screenXY(node.point)
+      const distance = Math.hypot(screen.x - pointer.x, screen.y - pointer.y)
+      if (distance < nodeDistance) {
+        nodeDistance = distance
+        nodeHit = node
+      }
+    }
+
+    let handleIndex = -1
+    let handleDistance = Infinity
+    drawPoints.value.forEach((entry, index) => {
+      const screen = screenXY(entry)
+      const distance = Math.hypot(screen.x - pointer.x, screen.y - pointer.y)
+      if (distance < handleDistance) {
+        handleDistance = distance
+        handleIndex = index
+      }
+    })
+
+    if (nodeHit && nodeDistance <= 16 && nodeDistance <= handleDistance) {
+      startNodeDrag(nodeHit, event)
+      return
+    }
+    if (handleDistance <= 16) {
+      startDrag(handleIndex, event)
+      return
+    }
+
     const info = nearestPathInfo(point)
     const threshold = 24 / (scale.value * Math.max(1, stageSize.width) / SILKSONG_MAP_WIDTH)
     if (info && info.distance < threshold) {
       startLineDrag(event)
       return
     }
+    beginMapDraw(event)
+    return
   }
+
   panState = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }
   panMoved = false
   event.currentTarget.setPointerCapture?.(event.pointerId)
@@ -161,6 +198,24 @@ function deleteSelectedStep() {
   if (index >= 0) drawPoints.value.splice(index, 1)
   selectedStepId.value = null
   pushHistory()
+}
+
+function beginMapDraw(event) {
+  const start = eventToMap(event)
+  let started = false
+  const move = (moveEvent) => {
+    if (started) return
+    const point = eventToMap(moveEvent)
+    if (Math.hypot(point[0] - start[0], point[1] - start[1]) < 5) return
+    started = true
+    startLineDrag(moveEvent)
+  }
+  const up = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
 }
 
 function startLineDrag(event) {
@@ -421,6 +476,13 @@ function startVirtual(index, event) {
   drawPoints.value.splice(index + 1, 0, point)
   selectedDrawIndex.value = index + 1
   startDrag(index + 1, event)
+}
+
+function screenXY(point) {
+  return {
+    x: offset.x + (point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value,
+    y: offset.y + (point[1] / SILKSONG_MAP_HEIGHT) * canvasHeight.value * scale.value,
+  }
 }
 
 function screenPoint(point) {
