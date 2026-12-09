@@ -25,6 +25,7 @@ function speedrunRouteApi() {
           return
         }
         if (req.method === 'POST') {
+          req.setEncoding('utf8')
           let body = ''
           req.on('data', (chunk) => { body += chunk })
           req.on('end', () => {
