@@ -84,11 +84,11 @@ function onPanDown(event) {
       }
     })
 
-    if (nodeHit && nodeDistance <= 16 && nodeDistance <= handleDistance) {
+    if (nodeHit && nodeDistance <= 8 && nodeDistance <= handleDistance) {
       startNodeDrag(nodeHit, event)
       return
     }
-    if (handleDistance <= 16) {
+    if (handleDistance <= 8) {
       startDrag(handleIndex, event)
       return
     }
@@ -491,15 +491,8 @@ function screenPoint(point) {
   }
 }
 
-function handleScreenPoint(point, index) {
-  const base = screenPoint(point)
-  if (index !== selectedDrawIndex.value && isStepPoint(point)) {
-    return {
-      left: `calc(${base.left} + 14px)`,
-      top: `calc(${base.top} - 14px)`,
-    }
-  }
-  return base
+function handleScreenPoint(point) {
+  return screenPoint(point)
 }
 
 function zoomAt(factor, clientX, clientY) {
@@ -1192,11 +1185,11 @@ function selectStep(stepId) {
           <template v-if="editMode">
           <template v-for="(point, index) in drawPoints" :key="`draw-${index}`">
             <button
-              v-if="editMode"
+              v-if="editMode && !isStepPoint(point)"
               type="button"
               class="edit-handle"
               :class="{ 'is-selected': selectedDrawIndex === index }"
-              :style="handleScreenPoint(point, index)"
+              :style="handleScreenPoint(point)"
               :data-index="index"
               title="线路控制点：拖动改线，右键删除"
               @pointerdown="startDrag(index, $event)"
