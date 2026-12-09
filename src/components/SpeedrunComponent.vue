@@ -17,7 +17,7 @@ const activeGroupId = ref(null)
 const selectedSegmentKey = ref(null)
 
 const editorData = ref(JSON.parse(JSON.stringify(defaultEditorData)))
-const editMode = ref(import.meta.env.DEV)
+const editMode = ref(false)
 const editTool = ref('point')
 const editorLoaded = ref(false)
 const saveState = ref('')
@@ -568,6 +568,15 @@ const customPath = computed(() => {
   return points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
 })
 
+const overlayPath = computed(() => {
+  const points = drawPoints.value.length ? drawPoints.value : editorRoute.value?.path || []
+  if (points.length < 2) return ''
+  return points.map((point, index) => {
+    const screen = screenXY(point)
+    return `${index === 0 ? 'M' : 'L'} ${screen.x} ${screen.y}`
+  }).join(' ')
+})
+
 watch(
   [currentRouteId, editorRoute],
   ([, route]) => {
@@ -1102,6 +1111,7 @@ function selectStep(stepId) {
               :class="{ 'has-selection': selectedStepId || activeGroupId || selectedSegmentKey }"
               :viewBox="`0 0 ${SILKSONG_MAP_WIDTH} ${SILKSONG_MAP_HEIGHT}`"
               preserveAspectRatio="none"
+              shape-rendering="geometricPrecision"
               aria-hidden="true"
             >
               <template v-if="!customPath">
@@ -1140,15 +1150,20 @@ function selectStep(stepId) {
                 />
               </g>
               </template>
-              <g v-if="customPath">
-                <path class="custom-route" :d="customPath" fill="none" :stroke="primaryRoute?.color || '#2563eb'" :stroke-width="6 * strokeFactor" stroke-linecap="round" stroke-linejoin="round" />
-                <path class="custom-flow" :d="customPath" fill="none" stroke="white" :stroke-width="2 * strokeFactor" :stroke-dasharray="`${2 * strokeFactor} ${18 * strokeFactor}`" stroke-linecap="round" />
-                <path v-if="editMode" class="custom-hit" :d="customPath" fill="none" stroke="transparent" :stroke-width="36 * strokeFactor" />
-              </g>
             </svg>
 
 
           </div>
+          <svg
+            class="route-svg route-overlay"
+            :viewBox="`0 0 ${stageSize.width} ${stageSize.height}`"
+            preserveAspectRatio="none"
+            shape-rendering="geometricPrecision"
+            aria-hidden="true"
+          >
+            <path v-if="overlayPath" class="custom-route" :d="overlayPath" fill="none" :stroke="primaryRoute?.color || '#2563eb'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+            <path v-if="overlayPath" class="custom-flow" :d="overlayPath" fill="none" stroke="white" stroke-width="2" stroke-dasharray="2 18" stroke-linecap="round" />
+          </svg>
             <button
               v-for="node in displayNodes"
               :key="node.id"
@@ -1399,15 +1414,20 @@ function selectStep(stepId) {
   top: 0;
   left: 0;
   transform-origin: 0 0;
-  will-change: transform;
 
   > img {
     display: block;
+    image-rendering: -webkit-optimize-contrast;
     width: 100%;
     height: 100%;
     object-fit: fill;
     user-select: none;
   }
+}
+
+.route-overlay {
+  z-index: 3;
+  pointer-events: none;
 }
 
 .route-svg {
