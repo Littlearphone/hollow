@@ -5,7 +5,7 @@ import AppFooter from '@/components/AppFooter.vue'
 import HollowEditor from '@/components/HollowEditor.vue'
 import LegalModal from '@/components/LegalModal.vue'
 import SilksongComponent from '@/components/SilksongComponent.vue'
-import SpeedrunComponent from '@/components/SpeedrunComponent.vue'
+import SpeedrunComponent from '@/components/SpeedrunEditor.vue'
 import { useFileStore } from '@/stores/files.js'
 
 /**
