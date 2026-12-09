@@ -49,6 +49,8 @@ let panState = null
 
 const MAP_ASPECT = SILKSONG_MAP_WIDTH / SILKSONG_MAP_HEIGHT
 const canvasHeight = computed(() => stageSize.width / MAP_ASPECT)
+const strokeFactor = computed(() => SILKSONG_MAP_WIDTH / Math.max(1, stageSize.width) / scale.value)
+
 const canvasStyle = computed(() => ({
   width: `${stageSize.width}px`,
   height: `${canvasHeight.value}px`,
@@ -1111,6 +1113,7 @@ function selectStep(stepId) {
                   fill="none"
                   :stroke="segment.route.color"
                   stroke-width="6"
+                  vector-effect="non-scaling-stroke"
                   stroke-linecap="round"
                   stroke-linejoin="round"
                 />
@@ -1121,6 +1124,7 @@ function selectStep(stepId) {
                   fill="none"
                   stroke="rgb(255 255 255 / 78%)"
                   stroke-width="3"
+                  vector-effect="non-scaling-stroke"
                   stroke-dasharray="2 18"
                   stroke-linecap="round"
                 />
@@ -1130,15 +1134,16 @@ function selectStep(stepId) {
                   fill="none"
                   stroke="transparent"
                   stroke-width="20"
+                  vector-effect="non-scaling-stroke"
                   @pointerdown.stop
                   @click="selectSegment(segment, $event)"
                 />
               </g>
               </template>
               <g v-if="customPath">
-                <path class="custom-route" :d="customPath" fill="none" :stroke="primaryRoute?.color || '#2563eb'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-                <path class="custom-flow" :d="customPath" fill="none" stroke="white" stroke-width="2" stroke-dasharray="2 18" stroke-linecap="round" />
-                <path v-if="editMode" class="custom-hit" :d="customPath" fill="none" stroke="transparent" stroke-width="36" />
+                <path class="custom-route" :d="customPath" fill="none" :stroke="primaryRoute?.color || '#2563eb'" :stroke-width="6 * strokeFactor" stroke-linecap="round" stroke-linejoin="round" />
+                <path class="custom-flow" :d="customPath" fill="none" stroke="white" :stroke-width="2 * strokeFactor" :stroke-dasharray="`${2 * strokeFactor} ${18 * strokeFactor}`" stroke-linecap="round" />
+                <path v-if="editMode" class="custom-hit" :d="customPath" fill="none" stroke="transparent" :stroke-width="36 * strokeFactor" />
               </g>
             </svg>
 
