@@ -472,7 +472,7 @@ function exportDraw() {
 }
 
 function isStepPoint(point) {
-  return Boolean(editorRoute.value?.steps.some((step) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 5))
+  return Boolean(editorRoute.value?.steps.some((step) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 0.75))
 }
 
 const virtualPoints = computed(() => {
