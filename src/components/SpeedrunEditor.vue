@@ -27,6 +27,15 @@ const drawPoints = ref([])
 const dragIndex = ref(-1)
 const selectedDrawIndex = ref(-1)
 const draftStepId = ref(null)
+const STEP_COLOR_PRESETS = [
+  { label: '起点', color: '#2563eb' },
+  { label: 'Boss', color: '#c2410c' },
+  { label: '车站', color: '#0891b2' },
+  { label: '关键', color: '#b7791f' },
+  { label: '能力', color: '#0f766e' },
+  { label: '回溯', color: '#64748b' },
+  { label: '终点', color: '#be123c' },
+]
 const history = ref([])
 const historyIndex = ref(-1)
 const groupSelect = ref('')
@@ -388,6 +397,12 @@ const stepGroup = computed(() => {
 const availableGroups = computed(() =>
   (editorRoute.value?.groups || []).filter((group) => !group.members.includes(selectedStepId.value)),
 )
+
+function applyStepColor(color) {
+  if (!selectedStep.value) return
+  selectedStep.value.color = color
+  pushHistory()
+}
 
 function setTips(event) {
   if (!selectedStep.value) return
@@ -1084,7 +1099,22 @@ function selectStep(stepId) {
           <strong>{{ draftStepId === selectedStep.id ? '新建步骤' : '编辑点位' }}</strong>
           <label>标题<input v-model="selectedStep.title" @change="pushHistory" /></label>
           <label>区域<input v-model="selectedStep.area" @change="pushHistory" /></label>
-          <label>颜色<input v-model="selectedStep.color" type="color" @change="pushHistory" /></label>
+          <div class="color-field">
+            <span>颜色</span>
+            <div class="color-presets">
+              <button
+                v-for="preset in STEP_COLOR_PRESETS"
+                :key="preset.label"
+                type="button"
+                class="color-swatch"
+                :class="{ 'is-active': selectedStep.color.toLowerCase() === preset.color }"
+                :style="{ background: preset.color }"
+                :title="preset.label"
+                @click="applyStepColor(preset.color)"
+              >{{ preset.label }}</button>
+            </div>
+            <label class="custom-color">自定义<input v-model="selectedStep.color" type="color" @change="pushHistory" /></label>
+          </div>
           <label>说明<textarea :value="selectedStep.tips.join('\n')" rows="4" @input="setTips" @change="pushHistory" /></label>
           <button type="button" class="delete-step" @click="deleteSelectedStep">删除此步骤</button>
           <div v-if="stepGroup" class="group-editor">
@@ -2069,6 +2099,59 @@ function selectStep(stepId) {
   &:hover {
     border-color: #f59e0b;
     background: #f59e0b;
+  }
+}
+
+.color-field {
+  display: grid;
+  gap: 5px;
+  margin-top: 2px;
+
+  > span {
+    color: #93a4bb;
+    font-size: 0.66rem;
+  }
+}
+
+.color-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.color-swatch {
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 5px;
+  color: #fff;
+  font: inherit;
+  font-size: 0.58rem;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 55%);
+  cursor: pointer;
+
+  &.is-active {
+    outline: 2px solid #f8fafc;
+    outline-offset: 1px;
+  }
+}
+
+.custom-color {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.66rem;
+  color: #93a4bb;
+
+  input {
+    width: 36px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 20%);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
   }
 }
 
