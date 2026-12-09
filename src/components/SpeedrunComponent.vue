@@ -44,7 +44,7 @@ const stageSize = reactive({ width: 0, height: 0 })
 const offset = reactive({ x: 0, y: 0 })
 const scale = ref(1)
 const MIN_SCALE = 0.6
-const MAX_SCALE = 3.2
+const MAX_SCALE = 8
 let panState = null
 
 const MAP_ASPECT = SILKSONG_MAP_WIDTH / SILKSONG_MAP_HEIGHT
