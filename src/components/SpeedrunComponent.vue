@@ -495,8 +495,8 @@ function handleScreenPoint(point, index) {
   const base = screenPoint(point)
   if (index !== selectedDrawIndex.value && isStepPoint(point)) {
     return {
-      left: `calc(${base.left} + 8px)`,
-      top: `calc(${base.top} - 8px)`,
+      left: `calc(${base.left} + 14px)`,
+      top: `calc(${base.top} - 14px)`,
     }
   }
   return base
@@ -1788,7 +1788,7 @@ function selectStep(stepId) {
   &::before {
     content: '';
     position: absolute;
-    inset: -9px;
+    inset: -2px;
     border-radius: 50%;
   }
 
