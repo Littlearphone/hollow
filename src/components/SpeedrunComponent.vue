@@ -219,7 +219,8 @@ function beginMapDraw(event) {
 }
 
 function startLineDrag(event) {
-  if (!editMode.value || event.button !== 0) return
+  if (!editMode.value) return
+  if (event.type === 'pointerdown' && event.button !== 0) return
   event.preventDefault()
   event.stopPropagation()
   const point = eventToMap(event)
