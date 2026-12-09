@@ -154,6 +154,25 @@ function deleteSelectedStep() {
   pushHistory()
 }
 
+function startLineDrag(event) {
+  if (!editMode.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  const point = eventToMap(event)
+  const info = nearestPathInfo(point)
+  if (!info) return
+  const a = drawPoints.value[info.index]
+  const b = drawPoints.value[info.index + 1]
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const length = dx * dx + dy * dy || 1
+  const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length))
+  const inserted = [+(a[0] + dx * t).toFixed(1), +(a[1] + dy * t).toFixed(1)]
+  drawPoints.value.splice(info.index + 1, 0, inserted)
+  selectedDrawIndex.value = info.index + 1
+  startDrag(info.index + 1, event)
+}
+
 function insertPathPoint(event) {
   if (!editMode.value) return
   event.stopPropagation()
@@ -1041,7 +1060,7 @@ function selectStep(stepId) {
               <g v-if="customPath">
                 <path class="custom-route" :d="customPath" fill="none" :stroke="primaryRoute?.color || '#2563eb'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
                 <path class="custom-flow" :d="customPath" fill="none" stroke="white" stroke-width="2" stroke-dasharray="2 18" stroke-linecap="round" />
-                <path v-if="editMode" class="custom-hit" :d="customPath" fill="none" stroke="transparent" stroke-width="22" @pointerdown.stop @click.stop="insertPathPoint($event)" />
+                <path v-if="editMode" class="custom-hit" :d="customPath" fill="none" stroke="transparent" stroke-width="28" @pointerdown="startLineDrag($event)" />
               </g>
             </svg>
 
@@ -1697,6 +1716,13 @@ function selectStep(stepId) {
   touch-action: none;
 
   &::before {
+    content: '';
+    position: absolute;
+    inset: -9px;
+    border-radius: 50%;
+  }
+
+  &::before {
     position: absolute;
     inset: -8px;
     border-radius: 50%;
@@ -1929,6 +1955,13 @@ function selectStep(stepId) {
   cursor: grab;
   transform: translate(-50%, -50%);
   touch-action: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+  }
 
   &:hover {
     border-color: #f59e0b;
