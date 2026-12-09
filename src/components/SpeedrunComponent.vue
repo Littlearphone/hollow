@@ -985,7 +985,7 @@ function selectStep(stepId) {
           </div>
           <div v-else class="group-editor">
             <select v-model="groupSelect">
-              <option value="">加入已有聚合</option>
+              <option value="" disabled>加入已有聚合</option>
               <option v-for="group in availableGroups" :key="group.id" :value="group.id">{{ group.title }}</option>
             </select>
             <button type="button" :disabled="!groupSelect" @click="addToGroup(groupSelect)">加入</button>
