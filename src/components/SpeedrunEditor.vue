@@ -96,7 +96,11 @@ function onPanDown(event) {
       }
     })
 
-    if (nodeHit && nodeDistance <= 8 && nodeDistance <= handleDistance) {
+    if (handleDistance <= 4.5) {
+      startDrag(handleIndex, event)
+      return
+    }
+    if (nodeHit && nodeDistance <= 8) {
       startNodeDrag(nodeHit, event)
       return
     }
@@ -529,15 +533,8 @@ function screenPoint(point) {
   }
 }
 
-function handleScreenPoint(point, index) {
-  const base = screenPoint(point)
-  if (isStepPoint(point) && isBend(index)) {
-    return {
-      left: `calc(${base.left} + 14px)`,
-      top: `calc(${base.top} - 14px)`,
-    }
-  }
-  return base
+function handleScreenPoint(point) {
+  return screenPoint(point)
 }
 
 function zoomAt(factor, clientX, clientY) {
@@ -1229,7 +1226,6 @@ function selectStep(stepId) {
               :style="nodeStyle(node)"
               :title="node.title"
               :aria-label="node.isGroup ? `${node.title}，${node.count} 个步骤` : `${node.primaryIndex + 1}. ${node.title}`"
-              @pointerdown="startNodeDrag(node, $event)"
               @click.stop="handleNodeClick(node)"
             >
             </button>
@@ -1279,8 +1275,8 @@ function selectStep(stepId) {
               v-if="editMode && isBend(index)"
               type="button"
               class="edit-handle"
-              :class="{ 'is-selected': selectedDrawIndex === index, 'is-offset': isStepPoint(point) }"
-              :style="handleScreenPoint(point, index)"
+              :class="{ 'is-selected': selectedDrawIndex === index }"
+              :style="screenPoint(point)"
               :data-index="index"
               title="线路控制点：拖动改线，右键删除"
               @pointerdown="startDrag(index, $event)"
@@ -1862,7 +1858,7 @@ function selectStep(stepId) {
 
 .edit-handle {
   position: absolute;
-  z-index: 21;
+  z-index: 26;
   width: 10px;
   height: 10px;
   padding: 0;
