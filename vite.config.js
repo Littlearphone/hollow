@@ -7,6 +7,7 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
 const routeFile = fileURLToPath(new URL('./src/data/speedrunEditorData.json', import.meta.url))
+const routeBackupDir = fileURLToPath(new URL('./src/data/speedrun-backups', import.meta.url))
 
 function speedrunRouteApi() {
   return {
@@ -30,6 +31,9 @@ function speedrunRouteApi() {
             try {
               const data = JSON.parse(body)
               if (!data || typeof data !== 'object' || !data.routes) throw new Error('invalid route data')
+              fs.mkdirSync(routeBackupDir, { recursive: true })
+              const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+              if (fs.existsSync(routeFile)) fs.copyFileSync(routeFile, path.join(routeBackupDir, `speedrunEditorData-${stamp}.json`))
               const temp = routeFile + '.tmp'
               fs.writeFileSync(temp, JSON.stringify(data, null, 2), 'utf8')
               fs.renameSync(temp, routeFile)
