@@ -26,6 +26,7 @@ const isDev = import.meta.env.DEV
 const drawPoints = ref([])
 const dragIndex = ref(-1)
 const selectedDrawIndex = ref(-1)
+const draftStepId = ref(null)
 const history = ref([])
 const historyIndex = ref(-1)
 const groupSelect = ref('')
@@ -179,6 +180,7 @@ function addStepAt(point) {
   steps.splice(nearest + 1, 0, step)
   insertPathAt(point)
   selectedStepId.value = step.id
+  draftStepId.value = step.id
   selectedSegmentKey.value = null
   activeGroupId.value = null
   pushHistory()
@@ -270,7 +272,7 @@ function deleteDrawPoint() {
 function onEditorKey(event) {
   if (!editMode.value) return
   if (event.key === 'Escape') {
-    selectedStepId.value = null
+    closePointEditor()
     contextMenu.value = null
     return
   }
@@ -996,6 +998,19 @@ function deletePathPoint(index) {
   pushHistory()
 }
 
+function closePointEditor() {
+  const draft = draftStepId.value
+  const step = selectedStep.value
+  if (draft && step && step.id === draft && step.title === '新步骤' && !step.area && !step.tips.length) {
+    deleteStepById(draft)
+    draftStepId.value = null
+    selectedStepId.value = null
+    return
+  }
+  draftStepId.value = null
+  selectedStepId.value = null
+}
+
 function onStageDoubleClick(event) {
   if (!editMode.value) return
   if (event.target.closest('.route-node, .route-popover, .edit-handle, .virtual-point, .speedrun-legend, .custom-hit')) return
@@ -1054,8 +1069,8 @@ function selectStep(stepId) {
         </div>
 
         <div v-if="editMode && selectedStep" class="point-editor" @click.stop>
-          <button type="button" class="editor-close" title="关闭" @click="selectedStepId = null">×</button>
-          <strong>编辑点位</strong>
+          <button type="button" class="editor-close" title="关闭" @click="closePointEditor">×</button>
+          <strong>{{ draftStepId === selectedStep.id ? '新建步骤' : '编辑点位' }}</strong>
           <label>标题<input v-model="selectedStep.title" @change="pushHistory" /></label>
           <label>区域<input v-model="selectedStep.area" @change="pushHistory" /></label>
           <label>颜色<input v-model="selectedStep.color" type="color" @change="pushHistory" /></label>
