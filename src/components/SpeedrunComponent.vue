@@ -743,6 +743,8 @@ function startNodeDrag(node, event) {
   if (!editMode.value || event.button !== 0) return
   event.stopPropagation()
   const start = eventToMap(event)
+  const initialPoint = [...node.point]
+  const pathIndex = drawPoints.value.findIndex((entry) => Math.hypot(entry[0] - initialPoint[0], entry[1] - initialPoint[1]) < 8)
   let moved = false
   const move = (moveEvent) => {
     const point = eventToMap(moveEvent).map((value) => +value.toFixed(1))
@@ -758,8 +760,7 @@ function startNodeDrag(node, event) {
       if (group) group.point = point
       return
     }
-    const index = drawPoints.value.findIndex((entry) => Math.hypot(entry[0] - start[0], entry[1] - start[1]) < 4)
-    if (index >= 0) drawPoints.value[index] = point
+    if (pathIndex >= 0) drawPoints.value[pathIndex] = point
   }
   const up = () => {
     window.removeEventListener('pointermove', move)
@@ -1923,7 +1924,7 @@ function selectStep(stepId) {
   height: 9px;
   border: 1.5px dashed #f8fafc;
   border-radius: 50%;
-  background: #0f172a;
+  background: #0ea5e9;
   box-shadow: 0 1px 4px rgb(0 0 0 / 65%);
   cursor: grab;
   transform: translate(-50%, -50%);
