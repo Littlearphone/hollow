@@ -99,8 +99,6 @@ function onPanDown(event) {
       startLineDrag(event)
       return
     }
-    beginMapDraw(event)
-    return
   }
 
   panState = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }
