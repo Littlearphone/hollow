@@ -404,13 +404,10 @@ function screenPoint(point) {
 
 function handleScreenPoint(point) {
   const base = screenPoint(point)
-  if (isStepPoint(point)) {
-    return {
-      left: `calc(${base.left} + 9px)`,
-      top: `calc(${base.top} - 9px)`,
-    }
+  return {
+    left: `calc(${base.left} + 8px)`,
+    top: `calc(${base.top} - 8px)`,
   }
-  return base
 }
 
 function zoomAt(factor, clientX, clientY) {
