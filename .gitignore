@@ -31,3 +31,5 @@ coverage
 
 # 路线保存备份
 src/data/speedrun-backups/
+
+src/data/speedrunEditorData.before-*.json
