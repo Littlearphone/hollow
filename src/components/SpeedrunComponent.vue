@@ -181,6 +181,11 @@ function deleteDrawPoint() {
 
 function onEditorKey(event) {
   if (!editMode.value) return
+  if (event.key === 'Escape') {
+    selectedStepId.value = null
+    contextMenu.value = null
+    return
+  }
   if (event.key === 'Delete' || event.key === 'Backspace') {
     if (selectedDrawIndex.value >= 0) {
       event.preventDefault()
@@ -318,6 +323,27 @@ function exportDraw() {
 
 function isStepPoint(point) {
   return Boolean(editorRoute.value?.steps.some((step) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 5))
+}
+
+const virtualPoints = computed(() => {
+  const points = drawPoints.value
+  return points.slice(0, -1).map((point, index) => {
+    const next = points[index + 1]
+    const mid = [(point[0] + next[0]) / 2, (point[1] + next[1]) / 2]
+    return { index, point: mid, style: screenPoint(mid) }
+  })
+})
+
+function startVirtual(index, event) {
+  if (!editMode.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  const a = drawPoints.value[index]
+  const b = drawPoints.value[index + 1]
+  const point = [+((a[0] + b[0]) / 2).toFixed(1), +((a[1] + b[1]) / 2).toFixed(1)]
+  drawPoints.value.splice(index + 1, 0, point)
+  selectedDrawIndex.value = index + 1
+  startDrag(index + 1, event)
 }
 
 function screenPoint(point) {
@@ -772,6 +798,10 @@ function openMapMenu(event) {
   } else if (pathNear && pathNear.distance < 18) {
     items.push({ label: '在线段上加连接点', action: () => insertPathAt(point) })
   }
+  const onLine = Boolean(event.target.closest('.custom-hit')) || (pathNear && pathNear.distance < 30)
+  if (!items.length && onLine) {
+    items.push({ label: '在线段上加连接点', action: () => insertPathAt(point) })
+  }
   if (!items.length) items.push({ label: '添加步骤点', action: () => addStepAt(point) })
   contextMenu.value = { x: event.clientX, y: event.clientY, items }
 }
@@ -880,7 +910,6 @@ function selectStep(stepId) {
           <div class="draw-hint">右键地图加步骤 · 右键点编辑/删除 · 单击线加点 · 拖动点移动</div>
           <div class="draw-actions">
             <button type="button" @click="undoDraw">撤销</button>
-            <button type="button" @click="deleteDrawPoint">删除点</button>
             <button type="button" @click="saveDraw">保存</button>
             <button type="button" @click="exportDraw">导出</button>
             <b v-if="drawSaved">{{ drawSaved }}</b>
@@ -888,6 +917,7 @@ function selectStep(stepId) {
         </div>
 
         <div v-if="editMode && selectedStep" class="point-editor" @click.stop>
+          <button type="button" class="editor-close" title="关闭" @click="selectedStepId = null">×</button>
           <strong>编辑点位</strong>
           <label>标题<input v-model="selectedStep.title" /></label>
           <label>区域<input v-model="selectedStep.area" /></label>
@@ -1028,6 +1058,18 @@ function selectStep(stepId) {
               @pointerdown="startDrag(index, $event)"
               @click.stop="selectedDrawIndex = index"
               @contextmenu.stop.prevent="openHandleMenu($event, index)"
+            />
+          </template>
+          <template v-if="editMode">
+            <button
+              v-for="item in virtualPoints"
+              :key="`virtual-${item.index}`"
+              type="button"
+              class="virtual-point"
+              :style="item.style"
+              title="拖动或在线上加点"
+              @pointerdown="startVirtual(item.index, $event)"
+              @click.stop
             />
           </template>
           </template>
@@ -1808,6 +1850,40 @@ function selectStep(stepId) {
 
 .draw-hint { color: #aab6c8; }
 
+.virtual-point {
+  position: absolute;
+  z-index: 19;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 1px dashed #93c5fd;
+  border-radius: 50%;
+  background: rgb(37 99 235 / 22%);
+  cursor: grab;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+
+  &:hover {
+    border-color: #fff;
+    background: #2563eb;
+  }
+}
+
+.editor-close {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #aab6c8;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
 .context-menu {
   position: fixed;
   z-index: 200;
@@ -1908,6 +1984,32 @@ function selectStep(stepId) {
 
 .legend-note {
   margin-left: auto;
+}
+
+.map-legend .map-reset {
+  padding: 3px 7px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 7%);
+  color: #e8eef7;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.map-legend .map-zoom {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 7%);
+
+  button {
+    color: #e8eef7;
+
+    &:hover { background: rgb(255 255 255 / 12%); }
+  }
+
+  .zoom-value {
+    border-color: rgb(255 255 255 / 18%);
+  }
 }
 
 .map-zoom {
