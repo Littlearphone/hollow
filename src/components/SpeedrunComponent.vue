@@ -26,6 +26,8 @@ const isDev = import.meta.env.DEV
 const drawPoints = ref([])
 const dragIndex = ref(-1)
 const selectedDrawIndex = ref(-1)
+const history = ref([])
+const historyIndex = ref(-1)
 const groupSelect = ref('')
 const contextMenu = ref(null)
 let panMoved = false
@@ -135,6 +137,8 @@ function addStepAt(point) {
   selectedStepId.value = step.id
   selectedSegmentKey.value = null
   activeGroupId.value = null
+  pushHistory()
+  pushHistory()
 }
 
 function deleteSelectedStep() {
@@ -147,6 +151,7 @@ function deleteSelectedStep() {
   const index = drawPoints.value.findIndex((point) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 4)
   if (index >= 0) drawPoints.value.splice(index, 1)
   selectedStepId.value = null
+  pushHistory()
 }
 
 function insertPathPoint(event) {
@@ -170,6 +175,7 @@ function insertPathPoint(event) {
   const index = insertPathAt(point)
   selectedDrawIndex.value = index
   drawSaved.value = ''
+  pushHistory()
 }
 
 function deleteDrawPoint() {
@@ -206,6 +212,7 @@ function startDrag(index, event) {
     dragIndex.value = -1
     window.removeEventListener('pointermove', move)
     window.removeEventListener('pointerup', up)
+    pushHistory()
   }
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', up)
@@ -241,6 +248,45 @@ function routeDraftPoints() {
   return clean
 }
 
+function routeSnapshot() {
+  if (!editorRoute.value) return ''
+  return JSON.stringify({ steps: editorRoute.value.steps, groups: editorRoute.value.groups, path: drawPoints.value })
+}
+
+function resetHistory() {
+  history.value = [routeSnapshot()]
+  historyIndex.value = 0
+}
+
+function pushHistory() {
+  if (!editorRoute.value) return
+  const snapshot = routeSnapshot()
+  if (history.value[historyIndex.value] === snapshot) return
+  history.value = history.value.slice(0, historyIndex.value + 1)
+  history.value.push(snapshot)
+  if (history.value.length > 100) history.value.shift()
+  historyIndex.value = history.value.length - 1
+}
+
+function applyHistory(index) {
+  if (index < 0 || index >= history.value.length) return
+  historyIndex.value = index
+  const data = JSON.parse(history.value[index])
+  editorRoute.value.steps = data.steps
+  editorRoute.value.groups = data.groups
+  drawPoints.value = data.path.map((point) => [...point])
+  selectedStepId.value = null
+  selectedDrawIndex.value = -1
+}
+
+function undoHistory() {
+  if (historyIndex.value > 0) applyHistory(historyIndex.value - 1)
+}
+
+function redoHistory() {
+  if (historyIndex.value < history.value.length - 1) applyHistory(historyIndex.value + 1)
+}
+
 function toggleEdit() {
   if (!editMode.value && drawPoints.value.length === 0) {
     drawPoints.value = routeDraftPoints().map((point) => [+point[0].toFixed(1), +point[1].toFixed(1)])
@@ -267,6 +313,7 @@ function addToGroup(groupId) {
   if (!group || !selectedStep.value) return
   group.members.push(selectedStep.value.id)
   groupSelect.value = ''
+  pushHistory()
 }
 
 function removeFromGroup() {
@@ -276,6 +323,7 @@ function removeFromGroup() {
   if (group.members.length < 2) {
     editorRoute.value.groups = editorRoute.value.groups.filter((item) => item.id !== group.id)
   }
+  pushHistory()
 }
 
 function createGroup() {
@@ -289,6 +337,7 @@ function createGroup() {
     color: '#334155',
   })
   groupSelect.value = id
+  pushHistory()
 }
 
 function saveDraw() {
@@ -439,6 +488,7 @@ watch(
     if (!route) return
     drawPoints.value = route.path.map((point) => [...point])
     saveState.value = ''
+    resetHistory()
   },
   { immediate: true },
 )
@@ -717,6 +767,7 @@ function startNodeDrag(node, event) {
     if (moved) {
       suppressNodeClick = true
       setTimeout(() => { suppressNodeClick = false }, 0)
+      pushHistory()
     }
   }
   window.addEventListener('pointermove', move)
@@ -859,6 +910,7 @@ function deleteStepById(id) {
 function deletePathPoint(index) {
   drawPoints.value.splice(index, 1)
   selectedDrawIndex.value = -1
+  pushHistory()
 }
 
 function onStageDoubleClick(event) {
@@ -911,9 +963,9 @@ function selectStep(stepId) {
         <div v-if="editMode" class="draw-panel">
           <div class="draw-hint">单击步骤编辑 · 双击地图加步骤 · 拖点移动 · 拖虚线点加折点 · 右键连接点删除</div>
           <div class="draw-actions">
-            <button type="button" @click="undoDraw">撤销</button>
+            <button type="button" :disabled="historyIndex <= 0" @click="undoHistory">后退</button>
+            <button type="button" :disabled="historyIndex >= history.length - 1" @click="redoHistory">前进</button>
             <button type="button" @click="saveDraw">保存</button>
-            <button type="button" @click="exportDraw">导出</button>
             <b v-if="drawSaved">{{ drawSaved }}</b>
           </div>
         </div>
@@ -921,13 +973,13 @@ function selectStep(stepId) {
         <div v-if="editMode && selectedStep" class="point-editor" @click.stop>
           <button type="button" class="editor-close" title="关闭" @click="selectedStepId = null">×</button>
           <strong>编辑点位</strong>
-          <label>标题<input v-model="selectedStep.title" /></label>
-          <label>区域<input v-model="selectedStep.area" /></label>
-          <label>颜色<input v-model="selectedStep.color" type="color" /></label>
-          <label>说明<textarea :value="selectedStep.tips.join('\n')" rows="4" @input="setTips" /></label>
+          <label>标题<input v-model="selectedStep.title" @change="pushHistory" /></label>
+          <label>区域<input v-model="selectedStep.area" @change="pushHistory" /></label>
+          <label>颜色<input v-model="selectedStep.color" type="color" @change="pushHistory" /></label>
+          <label>说明<textarea :value="selectedStep.tips.join('\n')" rows="4" @input="setTips" @change="pushHistory" /></label>
           <button type="button" class="delete-step" @click="deleteSelectedStep">删除此步骤</button>
           <div v-if="stepGroup" class="group-editor">
-            <label>聚合标题<input v-model="stepGroup.title" /></label>
+            <label>聚合标题<input v-model="stepGroup.title" @change="pushHistory" /></label>
             <button type="button" @click="removeFromGroup">移出聚合</button>
           </div>
           <div v-else class="group-editor">
@@ -1777,6 +1829,15 @@ function selectStep(stepId) {
 
   textarea {
     resize: vertical;
+  }
+
+  select {
+    color-scheme: dark;
+  }
+
+  option {
+    background: #0f172a;
+    color: #e8eef7;
   }
 
   input[type="color"] {
