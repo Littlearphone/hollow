@@ -475,6 +475,25 @@ function isStepPoint(point) {
   return Boolean(editorRoute.value?.steps.some((step) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 0.75))
 }
 
+function pathDeviation(index) {
+  const points = drawPoints.value
+  if (index <= 0 || index >= points.length - 1) return 0
+  const a = points[index - 1]
+  const b = points[index]
+  const c = points[index + 1]
+  const u = [a[0] - b[0], a[1] - b[1]]
+  const v = [c[0] - b[0], c[1] - b[1]]
+  const du = Math.hypot(u[0], u[1])
+  const dv = Math.hypot(v[0], v[1])
+  if (!du || !dv) return 0
+  const cos = Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (du * dv)))
+  return 180 - (Math.acos(cos) * 180) / Math.PI
+}
+
+function isBend(index) {
+  return pathDeviation(index) > 6
+}
+
 const virtualPoints = computed(() => {
   const points = drawPoints.value
   return points.slice(0, -1).map((point, index) => {
@@ -510,8 +529,15 @@ function screenPoint(point) {
   }
 }
 
-function handleScreenPoint(point) {
-  return screenPoint(point)
+function handleScreenPoint(point, index) {
+  const base = screenPoint(point)
+  if (isStepPoint(point) && isBend(index)) {
+    return {
+      left: `calc(${base.left} + 14px)`,
+      top: `calc(${base.top} - 14px)`,
+    }
+  }
+  return base
 }
 
 function zoomAt(factor, clientX, clientY) {
@@ -1250,11 +1276,11 @@ function selectStep(stepId) {
           <template v-if="editMode">
           <template v-for="(point, index) in drawPoints" :key="`draw-${index}`">
             <button
-              v-if="editMode && !isStepPoint(point)"
+              v-if="editMode && (!isStepPoint(point) || isBend(index))"
               type="button"
               class="edit-handle"
-              :class="{ 'is-selected': selectedDrawIndex === index }"
-              :style="handleScreenPoint(point)"
+              :class="{ 'is-selected': selectedDrawIndex === index, 'is-offset': isStepPoint(point) && isBend(index) }"
+              :style="handleScreenPoint(point, index)"
               :data-index="index"
               title="线路控制点：拖动改线，右键删除"
               @pointerdown="startDrag(index, $event)"
