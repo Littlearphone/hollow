@@ -96,11 +96,7 @@ function onPanDown(event) {
       }
     })
 
-    if (handleDistance <= 4.5) {
-      startDrag(handleIndex, event)
-      return
-    }
-    if (nodeHit && nodeDistance <= 8) {
+    if (nodeHit && nodeDistance <= 8 && nodeDistance <= handleDistance) {
       startNodeDrag(nodeHit, event)
       return
     }
@@ -477,25 +473,6 @@ function exportDraw() {
 
 function isStepPoint(point) {
   return Boolean(editorRoute.value?.steps.some((step) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 5))
-}
-
-function pathDeviation(index) {
-  const points = drawPoints.value
-  if (index <= 0 || index >= points.length - 1) return 0
-  const a = points[index - 1]
-  const b = points[index]
-  const c = points[index + 1]
-  const u = [a[0] - b[0], a[1] - b[1]]
-  const v = [c[0] - b[0], c[1] - b[1]]
-  const du = Math.hypot(u[0], u[1])
-  const dv = Math.hypot(v[0], v[1])
-  if (!du || !dv) return 0
-  const cos = Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (du * dv)))
-  return 180 - (Math.acos(cos) * 180) / Math.PI
-}
-
-function isBend(index) {
-  return pathDeviation(index) > 6
 }
 
 const virtualPoints = computed(() => {
@@ -1226,6 +1203,7 @@ function selectStep(stepId) {
               :style="nodeStyle(node)"
               :title="node.title"
               :aria-label="node.isGroup ? `${node.title}，${node.count} 个步骤` : `${node.primaryIndex + 1}. ${node.title}`"
+              @pointerdown="startNodeDrag(node, $event)"
               @click.stop="handleNodeClick(node)"
             >
             </button>
@@ -1272,11 +1250,11 @@ function selectStep(stepId) {
           <template v-if="editMode">
           <template v-for="(point, index) in drawPoints" :key="`draw-${index}`">
             <button
-              v-if="editMode && isBend(index)"
+              v-if="editMode && !isStepPoint(point)"
               type="button"
               class="edit-handle"
               :class="{ 'is-selected': selectedDrawIndex === index }"
-              :style="screenPoint(point)"
+              :style="handleScreenPoint(point)"
               :data-index="index"
               title="线路控制点：拖动改线，右键删除"
               @pointerdown="startDrag(index, $event)"
@@ -1858,7 +1836,7 @@ function selectStep(stepId) {
 
 .edit-handle {
   position: absolute;
-  z-index: 26;
+  z-index: 21;
   width: 10px;
   height: 10px;
   padding: 0;

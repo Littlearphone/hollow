@@ -411,50 +411,7 @@
           "index": 21
         }
       ],
-      "groups": [
-        {
-          "id": "bellhart",
-          "title": "钟心镇",
-          "point": [
-            1091.3,
-            1139.1
-          ],
-          "members": [
-            "bellhartStation",
-            "bellhart",
-            "widow",
-            "upgrade",
-            "bellhartStationReturn"
-          ],
-          "color": "#334155"
-        },
-        {
-          "id": "city",
-          "title": "圣堡车站 / 特罗比奥",
-          "point": [
-            1483,
-            600
-          ],
-          "members": [
-            "trobbio",
-            "cityStation"
-          ],
-          "color": "#334155"
-        },
-        {
-          "id": "cradle",
-          "title": "摇篮",
-          "point": [
-            1350,
-            145
-          ],
-          "members": [
-            "cradle",
-            "end"
-          ],
-          "color": "#334155"
-        }
-      ],
+      "groups": [],
       "path": [
         [
           528.3,
@@ -1172,50 +1129,7 @@
           "index": 20
         }
       ],
-      "groups": [
-        {
-          "id": "bellhart",
-          "title": "钟心镇",
-          "point": [
-            1096,
-            1122
-          ],
-          "members": [
-            "bellhartStation",
-            "bellhart",
-            "widow",
-            "upgrade",
-            "bellhartStationReturn"
-          ],
-          "color": "#334155"
-        },
-        {
-          "id": "city",
-          "title": "圣堡车站 / 特罗比奥",
-          "point": [
-            1483,
-            600
-          ],
-          "members": [
-            "trobbio",
-            "cityStation"
-          ],
-          "color": "#334155"
-        },
-        {
-          "id": "cradle",
-          "title": "摇篮",
-          "point": [
-            1350,
-            145
-          ],
-          "members": [
-            "cradle",
-            "end"
-          ],
-          "color": "#334155"
-        }
-      ],
+      "groups": [],
       "path": [
         [
           531.5,
