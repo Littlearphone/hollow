@@ -402,12 +402,15 @@ function screenPoint(point) {
   }
 }
 
-function handleScreenPoint(point) {
+function handleScreenPoint(point, index) {
   const base = screenPoint(point)
-  return {
-    left: `calc(${base.left} + 8px)`,
-    top: `calc(${base.top} - 8px)`,
+  if (index !== selectedDrawIndex.value && isStepPoint(point)) {
+    return {
+      left: `calc(${base.left} + 8px)`,
+      top: `calc(${base.top} - 8px)`,
+    }
   }
+  return base
 }
 
 function zoomAt(factor, clientX, clientY) {
@@ -1104,7 +1107,7 @@ function selectStep(stepId) {
               type="button"
               class="edit-handle"
               :class="{ 'is-selected': selectedDrawIndex === index }"
-              :style="handleScreenPoint(point)"
+              :style="handleScreenPoint(point, index)"
               :data-index="index"
               title="线路控制点：拖动改线，右键删除"
               @pointerdown="startDrag(index, $event)"
