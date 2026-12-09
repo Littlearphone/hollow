@@ -1130,7 +1130,7 @@ function selectStep(stepId) {
               <g v-if="customPath">
                 <path class="custom-route" :d="customPath" fill="none" :stroke="primaryRoute?.color || '#2563eb'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
                 <path class="custom-flow" :d="customPath" fill="none" stroke="white" stroke-width="2" stroke-dasharray="2 18" stroke-linecap="round" />
-                <path v-if="editMode" class="custom-hit" :d="customPath" fill="none" stroke="transparent" stroke-width="36" @pointerdown="startLineDrag($event)" />
+                <path v-if="editMode" class="custom-hit" :d="customPath" fill="none" stroke="transparent" stroke-width="36" />
               </g>
             </svg>
 
@@ -1365,7 +1365,7 @@ function selectStep(stepId) {
 
 .custom-hit {
   cursor: crosshair;
-  pointer-events: stroke;
+  pointer-events: none;
 }
 
 .speedrun-map-stage {
@@ -1402,7 +1402,7 @@ function selectStep(stepId) {
   inset: 0;
   width: 100%;
   height: 100%;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .route-line,
