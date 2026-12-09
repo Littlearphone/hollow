@@ -11,10 +11,12 @@ const routeFile = fileURLToPath(new URL('./src/data/speedrunEditorData.json', im
 function speedrunRouteApi() {
   return {
     name: 'speedrun-route-api',
+    handleHotUpdate({ file }) {
+      if (path.resolve(file) === path.resolve(routeFile)) return []
+    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = (req.url || '').split('?')[0]
-        if (url.includes('speedrun-route')) console.log('[route-api]', req.method, req.url)
         if (!url.endsWith('/api/speedrun-route')) return next()
         if (req.method === 'GET') {
           res.setHeader('Content-Type', 'application/json; charset=utf-8')
