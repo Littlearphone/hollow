@@ -18,6 +18,7 @@ const selectedSegmentKey = ref(null)
 
 const editorData = ref(JSON.parse(JSON.stringify(defaultEditorData)))
 const editMode = ref(false)
+const editTool = ref('point')
 const editorLoaded = ref(false)
 const saveState = ref('')
 const drawSaved = saveState
@@ -26,6 +27,7 @@ const drawPoints = ref([])
 const dragIndex = ref(-1)
 const selectedDrawIndex = ref(-1)
 const groupSelect = ref('')
+const contextMenu = ref(null)
 let panMoved = false
 let suppressNodeClick = false
 
@@ -51,6 +53,7 @@ const canvasStyle = computed(() => ({
 }))
 
 function onPanDown(event) {
+  if (event.button !== 0) return
   if (event.target.closest('.route-node, .route-popover')) return
   panState = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }
   panMoved = false
@@ -78,15 +81,76 @@ function eventToMap(event) {
 function onStageClick(event) {
   if (!editMode.value) return
   if (event.target.closest('.route-node, .route-popover, .edit-handle, .speedrun-legend, .custom-hit')) return
-  if (!drawPoints.value.length) {
-    drawPoints.value.push(eventToMap(event).map((value) => +value.toFixed(1)))
-    selectedDrawIndex.value = 0
-  }
   panMoved = false
 }
 
+function insertPathAt(point) {
+  if (drawPoints.value.length < 2) {
+    drawPoints.value.push(point.map((value) => +value.toFixed(1)))
+    return drawPoints.value.length - 1
+  }
+  const distanceTo = (a, b, pnt) => {
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    const length = dx * dx + dy * dy || 1
+    const t = Math.max(0, Math.min(1, ((pnt[0] - a[0]) * dx + (pnt[1] - a[1]) * dy) / length))
+    return { t, distance: Math.hypot(pnt[0] - (a[0] + dx * t), pnt[1] - (a[1] + dy * t)) }
+  }
+  let best = null
+  for (let i = 0; i < drawPoints.value.length - 1; i++) {
+    const candidate = distanceTo(drawPoints.value[i], drawPoints.value[i + 1], point)
+    if (!best || candidate.distance < best.distance) best = { ...candidate, index: i }
+  }
+  if (!best) return -1
+  const [ax, ay] = drawPoints.value[best.index]
+  const [bx, by] = drawPoints.value[best.index + 1]
+  const inserted = [
+    +(ax + (bx - ax) * best.t).toFixed(1),
+    +(ay + (by - ay) * best.t).toFixed(1),
+  ]
+  drawPoints.value.splice(best.index + 1, 0, inserted)
+  return best.index + 1
+}
+
+function addStepAt(point) {
+  if (!editorRoute.value) return
+  const steps = editorRoute.value.steps
+  let nearest = 0
+  let best = Infinity
+  steps.forEach((step, index) => {
+    const distance = Math.hypot(step.point[0] - point[0], step.point[1] - point[1])
+    if (distance < best) { best = distance; nearest = index }
+  })
+  const step = {
+    id: `step-${Date.now()}`,
+    title: '新步骤',
+    area: '',
+    type: 'area',
+    point: point.map((value) => +value.toFixed(1)),
+    tips: [],
+    color: '#2563eb',
+  }
+  steps.splice(nearest + 1, 0, step)
+  insertPathAt(point)
+  selectedStepId.value = step.id
+  selectedSegmentKey.value = null
+  activeGroupId.value = null
+}
+
+function deleteSelectedStep() {
+  if (!editorRoute.value || !selectedStep.value) return
+  const step = selectedStep.value
+  editorRoute.value.steps = editorRoute.value.steps.filter((item) => item.id !== step.id)
+  editorRoute.value.groups = editorRoute.value.groups
+    .map((group) => ({ ...group, members: group.members.filter((id) => id !== step.id) }))
+    .filter((group) => group.members.length > 1)
+  const index = drawPoints.value.findIndex((point) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 4)
+  if (index >= 0) drawPoints.value.splice(index, 1)
+  selectedStepId.value = null
+}
+
 function insertPathPoint(event) {
-  if (!editMode.value || drawPoints.value.length < 2) return
+  if (!editMode.value) return
   event.stopPropagation()
   const point = eventToMap(event)
   const distanceTo = (a, b, pnt) => {
@@ -101,15 +165,10 @@ function insertPathPoint(event) {
     const candidate = distanceTo(drawPoints.value[i], drawPoints.value[i + 1], point)
     if (!best || candidate.distance < best.distance) best = { ...candidate, index: i }
   }
-  const threshold = 16 / (scale.value * Math.max(1, stageSize.width) / SILKSONG_MAP_WIDTH)
+  const threshold = 18 / (scale.value * Math.max(1, stageSize.width) / SILKSONG_MAP_WIDTH)
   if (!best || best.distance > threshold) return
-  const [ax, ay] = drawPoints.value[best.index]
-  const [bx, by] = drawPoints.value[best.index + 1]
-  drawPoints.value.splice(best.index + 1, 0, [
-    +(ax + (bx - ax) * best.t).toFixed(1),
-    +(ay + (by - ay) * best.t).toFixed(1),
-  ])
-  selectedDrawIndex.value = best.index + 1
+  const index = insertPathAt(point)
+  selectedDrawIndex.value = index
   drawSaved.value = ''
 }
 
@@ -130,6 +189,7 @@ function onEditorKey(event) {
   }
 }
 function startDrag(index, event) {
+  if (event.button !== 0) return
   event.stopPropagation()
   selectedDrawIndex.value = index
   dragIndex.value = index
@@ -267,6 +327,17 @@ function screenPoint(point) {
   }
 }
 
+function handleScreenPoint(point) {
+  const base = screenPoint(point)
+  if (isStepPoint(point)) {
+    return {
+      left: `calc(${base.left} + 9px)`,
+      top: `calc(${base.top} - 9px)`,
+    }
+  }
+  return base
+}
+
 function zoomAt(factor, clientX, clientY) {
   const next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale.value * factor))
   if (next === scale.value) return
@@ -301,6 +372,7 @@ onMounted(() => {
   })
   resizeObserver.observe(stageRef.value)
   window.addEventListener('keydown', onEditorKey)
+  window.addEventListener('click', closeContextMenu)
   if (import.meta.env.DEV) {
     fetch(`${import.meta.env.BASE_URL}api/speedrun-route`)
       .then((response) => (response.ok ? response.json() : null))
@@ -316,6 +388,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   window.removeEventListener('keydown', onEditorKey)
+  window.removeEventListener('click', closeContextMenu)
 })
 
 const activeRoutes = computed(() =>
@@ -329,7 +402,7 @@ const currentRouteId = computed(() => primaryRoute.value?.id || 'mist')
 const editorRoute = computed(() => editorData.value.routes?.[currentRouteId.value] || null)
 
 const customPath = computed(() => {
-  const points = editorRoute.value?.path || []
+  const points = drawPoints.value.length ? drawPoints.value : editorRoute.value?.path || []
   if (points.length < 2) return ''
   return points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
 })
@@ -591,7 +664,7 @@ function segmentPath(segment, index) {
 }
 
 function startNodeDrag(node, event) {
-  if (!editMode.value) return
+  if (!editMode.value || event.button !== 0) return
   event.stopPropagation()
   const start = eventToMap(event)
   let moved = false
@@ -628,6 +701,138 @@ function handleNodeClick(node) {
   if (suppressNodeClick) return
   if (node.isGroup) openGroup(node)
   else selectStep(node.id)
+}
+
+function nearestPathInfo(point) {
+  if (drawPoints.value.length < 2) return null
+  let best = null
+  for (let i = 0; i < drawPoints.value.length - 1; i++) {
+    const a = drawPoints.value[i]
+    const b = drawPoints.value[i + 1]
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    const length = dx * dx + dy * dy || 1
+    const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length))
+    const distance = Math.hypot(point[0] - (a[0] + dx * t), point[1] - (a[1] + dy * t))
+    if (!best || distance < best.distance) best = { index: i, distance, point: [a[0] + dx * t, a[1] + dy * t] }
+  }
+  return best
+}
+
+function nearestStep(point) {
+  if (!editorRoute.value) return null
+  let best = null
+  for (const step of editorRoute.value.steps) {
+    const distance = Math.hypot(step.point[0] - point[0], step.point[1] - point[1])
+    if (!best || distance < best.distance) best = { step, distance }
+  }
+  return best
+}
+
+function closeContextMenu() {
+  contextMenu.value = null
+}
+
+function openMapMenu(event) {
+  if (!editMode.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  const point = eventToMap(event)
+  const stepNear = nearestStep(point)
+  const pathNear = nearestPathInfo(point)
+  const handle = event.target.closest('.edit-handle')
+  const pathIndex = handle ? Number(handle.dataset.index) : (pathNear && pathNear.distance < 24 ? pathNear.index : -1)
+  const items = []
+  let overlapPathIndex = pathIndex
+  if (stepNear && stepNear.distance < 26) {
+    items.push({ label: '编辑步骤点', action: () => selectStep(stepNear.step.id) })
+    items.push({ label: '删除步骤点', action: () => deleteStepById(stepNear.step.id) })
+    let stepPathIndex = -1
+    let stepPathDistance = Infinity
+    drawPoints.value.forEach((entry, index) => {
+      const distance = Math.hypot(entry[0] - stepNear.step.point[0], entry[1] - stepNear.step.point[1])
+      if (distance < stepPathDistance) { stepPathDistance = distance; stepPathIndex = index }
+    })
+    if (stepPathDistance < 45) overlapPathIndex = stepPathIndex
+    items.push({
+      label: '删除连接点',
+      action: () => {
+        let nearestIndex = -1
+        let nearest = Infinity
+        drawPoints.value.forEach((entry, index) => {
+          const distance = Math.hypot(entry[0] - stepNear.step.point[0], entry[1] - stepNear.step.point[1])
+          if (distance < nearest) { nearest = distance; nearestIndex = index }
+        })
+        if (nearestIndex >= 0) deletePathPoint(nearestIndex)
+      },
+    })
+  }
+  if (overlapPathIndex >= 0) {
+    // 步骤点重叠时连接点操作已在上面加入
+  } else if (pathNear && pathNear.distance < 18) {
+    items.push({ label: '在线段上加连接点', action: () => insertPathAt(point) })
+  }
+  if (!items.length) items.push({ label: '添加步骤点', action: () => addStepAt(point) })
+  contextMenu.value = { x: event.clientX, y: event.clientY, items }
+}
+
+function openStepMenu(event, node) {
+  if (!editMode.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (node.isGroup) {
+    contextMenu.value = { x: event.clientX, y: event.clientY, items: [{ label: '编辑聚合点', action: () => openGroup(node) }] }
+    return
+  }
+  const items = [
+    { label: '编辑步骤点', action: () => selectStep(node.id) },
+    { label: '删除步骤点', action: () => deleteStepById(node.id) },
+  ]
+  let nearestIndex = -1
+  let nearest = Infinity
+  drawPoints.value.forEach((entry, index) => {
+    const distance = Math.hypot(entry[0] - node.point[0], entry[1] - node.point[1])
+    if (distance < nearest) { nearest = distance; nearestIndex = index }
+  })
+  if (nearestIndex >= 0) items.push({ label: '删除连接点', action: () => deletePathPoint(nearestIndex) })
+  contextMenu.value = { x: event.clientX, y: event.clientY, items }
+}
+
+function openHandleMenu(event, index) {
+  if (!editMode.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  const point = drawPoints.value[index]
+  if (!point) return
+  const items = [{ label: '删除连接点', action: () => deletePathPoint(index) }]
+  const stepNear = nearestStep(point)
+  if (stepNear && stepNear.distance < 30) {
+    items.unshift({ label: '编辑步骤点', action: () => selectStep(stepNear.step.id) })
+    items.push({ label: '删除步骤点', action: () => deleteStepById(stepNear.step.id) })
+  }
+  contextMenu.value = { x: event.clientX, y: event.clientY, items }
+}
+
+function runContextItem(item) {
+  item.action()
+  closeContextMenu()
+}
+
+function deleteStepById(id) {
+  const step = editorRoute.value?.steps.find((item) => item.id === id)
+  if (!step) return
+  editorRoute.value.steps = editorRoute.value.steps.filter((item) => item.id !== id)
+  editorRoute.value.groups = editorRoute.value.groups
+    .map((group) => ({ ...group, members: group.members.filter((member) => member !== id) }))
+    .filter((group) => group.members.length > 1)
+  const index = drawPoints.value.findIndex((point) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 4)
+  if (index >= 0) drawPoints.value.splice(index, 1)
+  if (selectedStepId.value === id) selectedStepId.value = null
+}
+
+function deletePathPoint(index) {
+  drawPoints.value.splice(index, 1)
+  selectedDrawIndex.value = -1
 }
 
 function selectStep(stepId) {
@@ -672,7 +877,7 @@ function selectStep(stepId) {
         </div>
 
         <div v-if="editMode" class="draw-panel">
-          <div class="draw-hint">点线加点 · 拖点改线 · 选中点可删除</div>
+          <div class="draw-hint">右键地图加步骤 · 右键点编辑/删除 · 单击线加点 · 拖动点移动</div>
           <div class="draw-actions">
             <button type="button" @click="undoDraw">撤销</button>
             <button type="button" @click="deleteDrawPoint">删除点</button>
@@ -688,6 +893,7 @@ function selectStep(stepId) {
           <label>区域<input v-model="selectedStep.area" /></label>
           <label>颜色<input v-model="selectedStep.color" type="color" /></label>
           <label>说明<textarea :value="selectedStep.tips.join('\n')" rows="4" @input="setTips" /></label>
+          <button type="button" class="delete-step" @click="deleteSelectedStep">删除此步骤</button>
           <div v-if="stepGroup" class="group-editor">
             <label>聚合标题<input v-model="stepGroup.title" /></label>
             <button type="button" @click="removeFromGroup">移出聚合</button>
@@ -702,7 +908,8 @@ function selectStep(stepId) {
           </div>
         </div>
 
-        <div ref="stageRef" class="speedrun-map-stage" :class="{ 'is-editing': editMode }" @wheel.prevent="onWheel" @click="onStageClick">
+        <div ref="stageRef" class="speedrun-map-stage" :class="{ 'is-editing': editMode }" @wheel.prevent="onWheel" @click="onStageClick"
+          @contextmenu="openMapMenu">
           <div class="speedrun-map-canvas" :style="canvasStyle" @pointerdown="onPanDown" @pointermove="onPanMove" @pointerup="onPanUp" @pointercancel="onPanUp">
             <img :src="mapImage" alt="丝之歌速通路线地图" draggable="false" />
             <svg
@@ -748,7 +955,7 @@ function selectStep(stepId) {
               <g v-if="customPath">
                 <path class="custom-route" :d="customPath" fill="none" :stroke="primaryRoute?.color || '#2563eb'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
                 <path class="custom-flow" :d="customPath" fill="none" stroke="white" stroke-width="2" stroke-dasharray="2 18" stroke-linecap="round" />
-                <path class="custom-hit" :d="customPath" fill="none" stroke="transparent" stroke-width="22" @pointerdown.stop @click.stop="insertPathPoint($event)" />
+                <path v-if="editMode" class="custom-hit" :d="customPath" fill="none" stroke="transparent" stroke-width="22" @pointerdown.stop @click.stop="insertPathPoint($event)" />
               </g>
             </svg>
 
@@ -765,6 +972,7 @@ function selectStep(stepId) {
               :aria-label="node.isGroup ? `${node.title}，${node.count} 个步骤` : `${node.primaryIndex + 1}. ${node.title}`"
               @pointerdown="startNodeDrag(node, $event)"
               @click.stop="handleNodeClick(node)"
+              @contextmenu.stop.prevent="openStepMenu($event, node)"
             >
             </button>
 
@@ -810,14 +1018,16 @@ function selectStep(stepId) {
           <template v-if="editMode">
           <template v-for="(point, index) in drawPoints" :key="`draw-${index}`">
             <button
-              v-if="!isStepPoint(point)"
+              v-if="editMode"
               type="button"
               class="edit-handle"
               :class="{ 'is-selected': selectedDrawIndex === index }"
-              :style="screenPoint(point)"
-              title="拖动调整控制点"
+              :style="handleScreenPoint(point)"
+              :data-index="index"
+              title="线路控制点：拖动改线，右键删除"
               @pointerdown="startDrag(index, $event)"
               @click.stop="selectedDrawIndex = index"
+              @contextmenu.stop.prevent="openHandleMenu($event, index)"
             />
           </template>
           </template>
@@ -839,6 +1049,9 @@ function selectStep(stepId) {
           </button>
         </div>
       </aside>
+    </div>
+    <div v-if="contextMenu" class="context-menu" :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }" @click.stop>
+      <button v-for="item in contextMenu.items" :key="item.label" type="button" @click="runContextItem(item)">{{ item.label }}</button>
     </div>
   </section>
 </template>
@@ -1003,6 +1216,13 @@ function selectStep(stepId) {
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: auto;
+}
+
+.route-line,
+.route-flow,
+.custom-route,
+.custom-flow {
   pointer-events: none;
 }
 
@@ -1051,7 +1271,7 @@ function selectStep(stepId) {
 
 .route-node {
   position: absolute;
-  z-index: 2;
+  z-index: 22;
   display: grid;
   width: 12px;
   height: 12px;
@@ -1115,7 +1335,7 @@ function selectStep(stepId) {
 
 .route-popover {
   position: absolute;
-  z-index: 8;
+  z-index: 40;
   width: 300px;
   max-width: calc(100% - 16px);
   box-sizing: border-box;
@@ -1367,16 +1587,16 @@ function selectStep(stepId) {
 
 .edit-handle {
   position: absolute;
-  z-index: 20;
-  width: 14px;
-  height: 14px;
+  z-index: 21;
+  width: 10px;
+  height: 10px;
   padding: 0;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #0284c7;
-  box-shadow: 0 1px 5px rgb(0 0 0 / 45%);
+  border: 2px solid #f8fafc;
+  border-radius: 2px;
+  background: #0ea5e9;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 55%);
   cursor: grab;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) rotate(45deg);
   touch-action: none;
 
   &::before {
@@ -1563,7 +1783,69 @@ function selectStep(stepId) {
   backdrop-filter: blur(8px);
 }
 
+.draw-modes {
+  display: flex;
+  gap: 3px;
+
+  button {
+    flex: 1;
+    padding: 3px 6px;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 5px;
+    background: rgb(255 255 255 / 6%);
+    color: #dce6f5;
+    font: inherit;
+    font-size: 0.68rem;
+    cursor: pointer;
+
+    &.is-active {
+      border-color: #60a5fa;
+      background: #2563eb;
+      color: #fff;
+    }
+  }
+}
+
 .draw-hint { color: #aab6c8; }
+
+.context-menu {
+  position: fixed;
+  z-index: 200;
+  display: grid;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 8px;
+  background: rgb(16 22 32 / 97%);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
+  backdrop-filter: blur(8px);
+
+  button {
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #e8eef7;
+    font: inherit;
+    font-size: 0.74rem;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover { background: rgb(255 255 255 / 12%); }
+  }
+}
+
+
+.delete-step {
+  padding: 3px 6px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 5px;
+  background: rgb(239 68 68 / 20%);
+  color: #fecaca;
+  font: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+}
 
 .draw-actions {
   display: flex;
