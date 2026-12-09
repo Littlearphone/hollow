@@ -832,15 +832,11 @@ function openHandleMenu(event, index) {
   if (!editMode.value) return
   event.preventDefault()
   event.stopPropagation()
-  const point = drawPoints.value[index]
-  if (!point) return
-  const items = [{ label: '删除连接点', action: () => deletePathPoint(index) }]
-  const stepNear = nearestStep(point)
-  if (stepNear && stepNear.distance < 30) {
-    items.unshift({ label: '编辑步骤点', action: () => selectStep(stepNear.step.id) })
-    items.push({ label: '删除步骤点', action: () => deleteStepById(stepNear.step.id) })
+  contextMenu.value = {
+    x: event.clientX,
+    y: event.clientY,
+    items: [{ label: '删除连接点', action: () => deletePathPoint(index) }],
   }
-  contextMenu.value = { x: event.clientX, y: event.clientY, items }
 }
 
 function runContextItem(item) {
@@ -863,6 +859,12 @@ function deleteStepById(id) {
 function deletePathPoint(index) {
   drawPoints.value.splice(index, 1)
   selectedDrawIndex.value = -1
+}
+
+function onStageDoubleClick(event) {
+  if (!editMode.value) return
+  if (event.target.closest('.route-node, .route-popover, .edit-handle, .virtual-point, .speedrun-legend, .custom-hit')) return
+  addStepAt(eventToMap(event))
 }
 
 function selectStep(stepId) {
@@ -907,7 +909,7 @@ function selectStep(stepId) {
         </div>
 
         <div v-if="editMode" class="draw-panel">
-          <div class="draw-hint">右键地图加步骤 · 右键点编辑/删除 · 单击线加点 · 拖动点移动</div>
+          <div class="draw-hint">单击步骤编辑 · 双击地图加步骤 · 拖点移动 · 拖虚线点加折点 · 右键连接点删除</div>
           <div class="draw-actions">
             <button type="button" @click="undoDraw">撤销</button>
             <button type="button" @click="saveDraw">保存</button>
@@ -939,7 +941,8 @@ function selectStep(stepId) {
         </div>
 
         <div ref="stageRef" class="speedrun-map-stage" :class="{ 'is-editing': editMode }" @wheel.prevent="onWheel" @click="onStageClick"
-          @contextmenu="openMapMenu">
+          @dblclick="onStageDoubleClick"
+          @contextmenu.prevent>
           <div class="speedrun-map-canvas" :style="canvasStyle" @pointerdown="onPanDown" @pointermove="onPanMove" @pointerup="onPanUp" @pointercancel="onPanUp">
             <img :src="mapImage" alt="丝之歌速通路线地图" draggable="false" />
             <svg
@@ -1002,7 +1005,6 @@ function selectStep(stepId) {
               :aria-label="node.isGroup ? `${node.title}，${node.count} 个步骤` : `${node.primaryIndex + 1}. ${node.title}`"
               @pointerdown="startNodeDrag(node, $event)"
               @click.stop="handleNodeClick(node)"
-              @contextmenu.stop.prevent="openStepMenu($event, node)"
             >
             </button>
 
@@ -1856,16 +1858,19 @@ function selectStep(stepId) {
   width: 8px;
   height: 8px;
   padding: 0;
-  border: 1px dashed #93c5fd;
+  width: 9px;
+  height: 9px;
+  border: 1.5px dashed #f8fafc;
   border-radius: 50%;
-  background: rgb(37 99 235 / 22%);
+  background: #0f172a;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 65%);
   cursor: grab;
   transform: translate(-50%, -50%);
   touch-action: none;
 
   &:hover {
-    border-color: #fff;
-    background: #2563eb;
+    border-color: #f59e0b;
+    background: #f59e0b;
   }
 }
 
