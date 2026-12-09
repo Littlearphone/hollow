@@ -472,7 +472,7 @@ function exportDraw() {
 }
 
 function isStepPoint(point) {
-  return Boolean(editorRoute.value?.steps.some((step) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 0.75))
+  return Boolean(editorRoute.value?.steps.some((step) => Math.hypot(point[0] - step.point[0], point[1] - step.point[1]) < 5))
 }
 
 function pathDeviation(index) {
@@ -1276,10 +1276,10 @@ function selectStep(stepId) {
           <template v-if="editMode">
           <template v-for="(point, index) in drawPoints" :key="`draw-${index}`">
             <button
-              v-if="editMode && (!isStepPoint(point) || isBend(index))"
+              v-if="editMode && isBend(index)"
               type="button"
               class="edit-handle"
-              :class="{ 'is-selected': selectedDrawIndex === index, 'is-offset': isStepPoint(point) && isBend(index) }"
+              :class="{ 'is-selected': selectedDrawIndex === index, 'is-offset': isStepPoint(point) }"
               :style="handleScreenPoint(point, index)"
               :data-index="index"
               title="线路控制点：拖动改线，右键删除"
