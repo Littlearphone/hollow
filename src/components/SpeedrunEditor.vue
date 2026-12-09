@@ -2143,15 +2143,27 @@ function selectStep(stepId) {
   gap: 6px;
   font-size: 0.66rem;
   color: #93a4bb;
+  cursor: pointer;
 
   input {
-    width: 36px;
-    height: 22px;
-    padding: 0;
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    height: 24px;
+    padding: 2px;
     border: 1px solid rgb(255 255 255 / 20%);
     border-radius: 4px;
     background: transparent;
     cursor: pointer;
+  }
+
+  input::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  input::-webkit-color-swatch {
+    border: 0;
+    border-radius: 3px;
   }
 }
 
