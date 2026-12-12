@@ -109,10 +109,10 @@ function onPanDown(event) {
       return
     }
 
-    const info = nearestPathInfo(point)
-    const threshold = 24 / (scale.value * Math.max(1, stageSize.width) / SILKSONG_MAP_WIDTH)
-    if (info && info.distance < threshold) {
-      beginMapDraw(event)
+    const hit = nearestScreenPath(event)
+    console.log('hit', hit?.distance)
+    if (hit && hit.distance < 14) {
+      startLineDrag(event, hit)
       return
     }
   }
@@ -140,30 +140,8 @@ function eventToMap(event) {
   return [Math.max(0, Math.min(SILKSONG_MAP_WIDTH, x)), Math.max(0, Math.min(SILKSONG_MAP_HEIGHT, y))]
 }
 
-function onStageClick(event) {
-  if (!editMode.value) return
-  if (event.target.closest('.route-node, .route-popover, .edit-handle, .speedrun-legend, .custom-hit')) return
-  if (suppressLineClick) {
-    suppressLineClick = false
-    return
-  }
-  if (event.detail > 1) {
-    if (clickInsertTimer) clearTimeout(clickInsertTimer)
-    clickInsertTimer = null
-    return
-  }
-  const point = eventToMap(event)
-  const info = nearestPathInfo(point)
-  const threshold = 24 / (scale.value * Math.max(1, stageSize.width) / SILKSONG_MAP_WIDTH)
-  if (!info || info.distance >= threshold) return
-  if (clickInsertTimer) clearTimeout(clickInsertTimer)
-  clickInsertTimer = setTimeout(() => {
-    clickInsertTimer = null
-    if (!editMode.value) return
-    const index = insertPathAt(point)
-    selectedDrawIndex.value = index
-    pushHistory()
-  }, 220)
+function onStageClick() {
+  panMoved = false
 }
 
 function insertPathAt(point) {
@@ -255,21 +233,46 @@ function beginMapDraw(event) {
   window.addEventListener('pointerup', up)
 }
 
-function startLineDrag(event) {
+function nearestScreenPath(event) {
+  const rect = stageRef.value?.getBoundingClientRect()
+  if (!rect || drawPoints.value.length < 2) return null
+  const pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  let best = null
+  for (let i = 0; i < drawPoints.value.length - 1; i++) {
+    const a = screenXY(drawPoints.value[i])
+    const b = screenXY(drawPoints.value[i + 1])
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const l2 = dx * dx + dy * dy || 1
+    const t = Math.max(0, Math.min(1, ((pointer.x - a.x) * dx + (pointer.y - a.y) * dy) / l2))
+    const x = a.x + dx * t
+    const y = a.y + dy * t
+    const distance = Math.hypot(pointer.x - x, pointer.y - y)
+    if (!best || distance < best.distance) best = { index: i, t, distance }
+  }
+  return best
+}
+
+function startLineDrag(event, hit = null) {
   if (!editMode.value) return
   if (event.type === 'pointerdown' && event.button !== 0) return
   event.preventDefault()
   event.stopPropagation()
   const point = eventToMap(event)
-  const info = nearestPathInfo(point)
+  const info = hit || nearestPathInfo(point)
   if (!info) return
   const a = drawPoints.value[info.index]
   const b = drawPoints.value[info.index + 1]
   const dx = b[0] - a[0]
   const dy = b[1] - a[1]
   const length = dx * dx + dy * dy || 1
-  const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length))
+  const t = hit ? hit.t : Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length))
   const inserted = [+(a[0] + dx * t).toFixed(1), +(a[1] + dy * t).toFixed(1)]
+  const existing = drawPoints.value.findIndex((entry) => Math.hypot(entry[0] - inserted[0], entry[1] - inserted[1]) < 2.5)
+  if (existing >= 0) {
+    startDrag(existing, event)
+    return
+  }
   drawPoints.value.splice(info.index + 1, 0, inserted)
   selectedDrawIndex.value = info.index + 1
   startDrag(info.index + 1, event)
@@ -1383,7 +1386,8 @@ function selectStep(stepId) {
           </div>
           <svg
             class="route-svg route-overlay"
-            :viewBox="`0 0 ${stageSize.width} ${stageSize.height}`"
+            :viewBox="`0 0 ${stageSize.width} ${canvasHeight}`"
+            :style="{ width: `${stageSize.width}px`, height: `${canvasHeight}px` }"
             preserveAspectRatio="none"
             shape-rendering="geometricPrecision"
             aria-hidden="true"
