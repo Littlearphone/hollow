@@ -1386,8 +1386,8 @@ function selectStep(stepId) {
           </div>
           <svg
             class="route-svg route-overlay"
-            :viewBox="`0 0 ${stageSize.width} ${canvasHeight}`"
-            :style="{ width: `${stageSize.width}px`, height: `${canvasHeight}px` }"
+            :viewBox="`0 0 ${stageSize.width} ${stageSize.height}`"
+            :style="{ width: `${stageSize.width}px`, height: `${stageSize.height}px` }"
             preserveAspectRatio="none"
             shape-rendering="geometricPrecision"
             aria-hidden="true"
