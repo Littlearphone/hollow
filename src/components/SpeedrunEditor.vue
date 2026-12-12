@@ -1254,9 +1254,9 @@ function selectStep(stepId) {
       <div class="speedrun-map-card">
         <div class="map-legend">
           <span class="legend-flow"><i />路线</span>
-          <span><i class="legend-station-dot" />车站</span>
-          <span><i class="legend-group-dot" />聚合</span>
-          <span><b>?</b> 攻略</span>
+          <span><i class="legend-station-dot" />休整</span>
+
+
           <button v-if="isDev" type="button" class="map-reset" @click="toggleEdit">{{ editMode ? '退出编辑' : '编辑' }}</button>
           <div class="map-zoom">
             <button type="button" title="缩小" @click="zoomBy(1 / 1.2)">−</button>
