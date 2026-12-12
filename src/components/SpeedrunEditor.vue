@@ -32,10 +32,10 @@ const dragOverStepId = ref(null)
 const STEP_COLOR_PRESETS = [
   { label: '起点', color: '#2563eb' },
   { label: 'Boss', color: '#c2410c' },
-  { label: '车站', color: '#0891b2' },
+  { label: '车站/回溯', color: '#64748b' },
   { label: '关键', color: '#b7791f' },
   { label: '能力', color: '#0f766e' },
-  { label: '回溯', color: '#64748b' },
+
   { label: '终点', color: '#be123c' },
 ]
 const history = ref([])
@@ -914,7 +914,7 @@ const NODE_COLORS = {
   branch: '#7c3aed',
   backtrack: '#64748b',
   end: '#be123c',
-  station: '#0891b2',
+  station: '#64748b',
   area: '#2563eb',
   item: '#7c3aed',
 }
@@ -2124,7 +2124,7 @@ function selectStep(stepId) {
   margin-right: 4px;
   border: 1.5px solid #fff;
   border-radius: 50%;
-  background: conic-gradient(#2563eb 0 120deg, #0891b2 120deg 240deg, #c2410c 240deg 360deg);
+  background: conic-gradient(#2563eb 0 120deg, #64748b 120deg 240deg, #c2410c 240deg 360deg);
   box-sizing: border-box;
   vertical-align: middle;
 }
