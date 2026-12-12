@@ -32,9 +32,9 @@ const dragOverStepId = ref(null)
 const STEP_COLOR_PRESETS = [
   { label: '起点', color: '#2563eb' },
   { label: 'Boss', color: '#c2410c' },
-  { label: '车站/回溯', color: '#64748b' },
+  { label: '休整', color: '#64748b' },
   { label: '关键', color: '#b7791f' },
-  { label: '能力', color: '#0f766e' },
+  { label: '能力', color: '#7c3aed' },
 
   { label: '终点', color: '#be123c' },
 ]
@@ -909,7 +909,7 @@ function toggleRoute(routeId) {
 const NODE_COLORS = {
   start: '#2563eb',
   boss: '#c2410c',
-  ability: '#0f766e',
+  ability: '#7c3aed',
   guide: '#b7791f',
   branch: '#7c3aed',
   backtrack: '#64748b',
@@ -2013,7 +2013,7 @@ function selectStep(stepId) {
 
   b {
     margin-left: auto;
-    color: #0f766e;
+    color: #7c3aed;
     font-weight: 500;
   }
 }
