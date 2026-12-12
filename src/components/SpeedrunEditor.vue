@@ -2119,8 +2119,8 @@ function selectStep(stepId) {
 
 .legend-step-dot {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 16px;
+  height: 16px;
   margin-right: 4px;
   border: 2px solid #fff;
   border-radius: 50%;
