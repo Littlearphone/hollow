@@ -110,7 +110,7 @@ function onPanDown(event) {
     const info = nearestPathInfo(point)
     const threshold = 24 / (scale.value * Math.max(1, stageSize.width) / SILKSONG_MAP_WIDTH)
     if (info && info.distance < threshold) {
-      startLineDrag(event)
+      beginMapDraw(event)
       return
     }
   }
@@ -191,12 +191,10 @@ function addStepAt(point) {
     color: '#2563eb',
   }
   steps.splice(nearest + 1, 0, step)
-  insertPathAt(point)
   selectedStepId.value = step.id
   draftStepId.value = step.id
   selectedSegmentKey.value = null
   activeGroupId.value = null
-  pushHistory()
   pushHistory()
 }
 
@@ -215,9 +213,12 @@ function deleteSelectedStep() {
 
 function beginMapDraw(event) {
   const start = eventToMap(event)
+  const startX = event.clientX
+  const startY = event.clientY
   let started = false
   const move = (moveEvent) => {
     if (started) return
+    if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 8) return
     const point = eventToMap(moveEvent)
     if (Math.hypot(point[0] - start[0], point[1] - start[1]) < 5) return
     started = true
@@ -1161,6 +1162,8 @@ function openStepMenu(event, node) {
     { label: '编辑步骤点', action: () => selectStep(node.id) },
     { label: '删除步骤点', action: () => deleteStepById(node.id) },
   ]
+  const existing = drawPoints.value.findIndex((entry) => Math.hypot(entry[0] - inserted[0], entry[1] - inserted[1]) < 2.5)
+  if (existing >= 0) return existing
   let nearestIndex = -1
   let nearest = Infinity
   drawPoints.value.forEach((entry, index) => {
