@@ -1,17 +1,28 @@
-import { shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import HistoryData from '@/utils/history.js'
 import { Encode } from '@/utils/functions.js'
 
 export const useStateStore = defineStore('state', () => {
-  const currentTab = shallowRef('start')
   const fsApi = shallowRef('showOpenFilePicker' in self)
   const handle = shallowRef()
   const history = new HistoryData()
+  const historyRevision = shallowRef(0)
+  history.onChange = () => {
+    historyRevision.value++
+  }
   const editing = shallowRef()
   const gameFile = shallowRef()
   const gameFileName = shallowRef()
   const gameFileOriginal = shallowRef()
+  const gameFileSaved = shallowRef()
+
+  const dirty = computed(() => gameFile.value !== gameFileSaved.value)
+  const snapshotList = computed(() => {
+    // history.list 是普通数组，用 revision 触发快照列表更新
+    void historyRevision.value
+    return history.list
+  })
 
   function startEditing() {
     editing.value = true
@@ -21,12 +32,17 @@ export const useStateStore = defineStore('state', () => {
     const jsonString = JSON.stringify(JSON.parse(item.jsonString), undefined, 2)
     gameFileName.value = item.name || item.fileName
     gameFileOriginal.value = jsonString
+    gameFileSaved.value = jsonString
     gameFile.value = jsonString
     startEditing()
   }
 
-  function resetEditor(e) {
+  function resetEditor() {
     gameFile.value = gameFileOriginal.value
+  }
+
+  function commitSave() {
+    gameFileSaved.value = gameFile.value
   }
 
   function setHandle(h) {
@@ -42,10 +58,6 @@ export const useStateStore = defineStore('state', () => {
     }
   }
 
-  function setCurrentTab(tabName) {
-    currentTab.value = tabName
-  }
-
   return {
     fsApi,
     handle,
@@ -53,11 +65,12 @@ export const useStateStore = defineStore('state', () => {
     editing,
     gameFile,
     gameFileName,
-    currentTab,
+    dirty,
+    snapshotList,
     generateSave,
     setHandle,
-    setCurrentTab,
     loadGameFile,
-    resetEditor
+    resetEditor,
+    commitSave,
   }
 })

@@ -42,6 +42,8 @@ export const useFileStore = defineStore('files', () => {
   // FileSystemFileHandle 不放进 Vue 的响应式代理里
   const handles = { editor: null, silksong: null }
   const recentHandles = { editor: [], silksong: [] }
+  // 读取失败时回滚到上一个已加载文件的界面状态
+  const previous = { editor: null, silksong: null }
   let sequence = 0
 
   function setActiveTool(tool) {
@@ -52,6 +54,12 @@ export const useFileStore = defineStore('files', () => {
 
   function requestFile(file, tool = activeTool.value, options = {}) {
     if (!file) return
+    previous[tool] = {
+      name: names[tool],
+      loaded: loaded[tool],
+      writable: writable[tool],
+      hasHandle: hasHandle[tool],
+    }
     names[tool] = file.name
     loaded[tool] = false
     loading[tool] = true
@@ -67,14 +75,36 @@ export const useFileStore = defineStore('files', () => {
   }
 
   function markLoaded(tool, name) {
+    previous[tool] = null
     loaded[tool] = true
     loading[tool] = false
     if (name) names[tool] = name
   }
 
   function markFailed(tool) {
-    loaded[tool] = false
+    const before = previous[tool]
+    previous[tool] = null
     loading[tool] = false
+
+    if (before?.loaded) {
+      names[tool] = before.name
+      loaded[tool] = true
+      writable[tool] = before.writable
+      hasHandle[tool] = before.hasHandle
+      return
+    }
+
+    names[tool] = before?.name || ''
+    loaded[tool] = false
+  }
+
+  function markSnapshotLoaded(tool, name) {
+    previous[tool] = null
+    names[tool] = name || '内容快照'
+    loaded[tool] = true
+    loading[tool] = false
+    writable[tool] = false
+    hasHandle[tool] = false
   }
 
   async function rememberHandle(tool, handle, name) {
@@ -252,6 +282,7 @@ export const useFileStore = defineStore('files', () => {
     requestFile,
     markLoaded,
     markFailed,
+    markSnapshotLoaded,
     loadStoredHandles,
     pickFile,
     openLast,

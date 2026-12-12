@@ -615,9 +615,58 @@ const segments = computed(() => {
   return result
 })
 
+function pathArcForPoint(point) {
+  const points = drawPoints.value.length ? drawPoints.value : editorRoute.value?.path || []
+  if (points.length < 2) return 0
+  let travelled = 0
+  let best = Infinity
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]
+    const b = points[i + 1]
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    const length = Math.hypot(dx, dy)
+    const l2 = dx * dx + dy * dy || 1
+    const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / l2))
+    const x = a[0] + dx * t
+    const y = a[1] + dy * t
+    const distance = Math.hypot(point[0] - x, point[1] - y)
+    if (distance < best) best = distance
+    travelled += length
+  }
+  // second pass: return arc length at the closest segment
+  travelled = 0
+  let closestArc = 0
+  best = Infinity
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]
+    const b = points[i + 1]
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    const length = Math.hypot(dx, dy)
+    const l2 = dx * dx + dy * dy || 1
+    const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / l2))
+    const x = a[0] + dx * t
+    const y = a[1] + dy * t
+    const distance = Math.hypot(point[0] - x, point[1] - y)
+    if (distance < best) { best = distance; closestArc = travelled + length * t }
+    travelled += length
+  }
+  return closestArc
+}
+
+const orderedSteps = computed(() => {
+  const steps = editorRoute.value?.steps || []
+  if (steps.length < 2) return steps
+  return steps
+    .map((step, originalIndex) => ({ step, originalIndex, arc: pathArcForPoint(step.point) }))
+    .sort((a, b) => a.arc - b.arc || a.originalIndex - b.originalIndex)
+    .map((entry) => entry.step)
+})
+
 const nodes = computed(() => {
   if (editorRoute.value) {
-    return editorRoute.value.steps.map((step, index) => ({ ...step, routes: [], primaryIndex: index }))
+    return orderedSteps.value.map((step, index) => ({ ...step, routes: [], primaryIndex: index }))
   }
   const map = new Map()
   for (const route of activeRoutes.value) {
@@ -706,7 +755,7 @@ function selectGroupStep(step) {
 
 
 const activeStepList = computed(() => {
-  if (editorRoute.value) return editorRoute.value.steps.map((step, index) => ({ ...step, index }))
+  if (editorRoute.value) return orderedSteps.value.map((step, index) => ({ ...step, index }))
   if (!primaryRoute.value) return []
   return primaryRoute.value.steps.map((stepId, index) => ({ ...SPEEDRUN_STEPS[stepId], index }))
 })

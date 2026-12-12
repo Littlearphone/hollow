@@ -100,34 +100,47 @@ export function Hash(string) {
   }, 0)
 }
 
-function round(value, precision) {
-  let multi = Math.pow(10, precision)
-  return Math.round(value * multi) / multi
+function pad(value) {
+  return String(value).padStart(2, '0')
 }
 
-export function HumanTime(date) {
-  const minutes = (new Date() - date) / 1000 / 60
-  const hours = minutes / 60
-  const days = hours / 24
-  const weeks = days / 7
-  const months = weeks / 4
-  const years = months / 12
+export function FormatDateTime(date) {
+  const value = date instanceof Date ? date : new Date(date)
+  if (Number.isNaN(value.getTime())) {
+    return ''
+  }
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} ${pad(value.getHours())}:${pad(value.getMinutes())}`
+}
 
-  if (minutes < 1) {
-    return 'now'
-  } else if (minutes < 120) {
-    return `about ${round(minutes, 0)} minutes ago`
-  } else if (hours < 48) {
-    return `about ${round(hours, 0)} hours ago`
-  } else if (days < 14) {
-    return `about ${round(days, 0)} days ago`
-  } else if (weeks < 8) {
-    return `about ${round(weeks, 0)} weeks ago`
-  } else if (months < 24) {
-    return `about ${round(months, 1)} months ago`
+export function RelativeTime(date) {
+  const value = date instanceof Date ? date : new Date(date)
+  const diff = Date.now() - value.getTime()
+  if (Number.isNaN(diff)) {
+    return ''
   }
 
-  return `about ${round(years, 1)} years ago`
+  const minutes = Math.floor(diff / 60_000)
+  if (minutes < 1) {
+    return '刚刚'
+  }
+  if (minutes < 60) {
+    return `${minutes} 分钟前`
+  }
+
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) {
+    return `${hours} 小时前`
+  }
+
+  const days = Math.floor(hours / 24)
+  if (days === 1) {
+    return '昨天'
+  }
+  if (days < 7) {
+    return `${days} 天前`
+  }
+
+  return FormatDateTime(value).slice(0, 10)
 }
 
 export function DownloadData(data, fileName) {

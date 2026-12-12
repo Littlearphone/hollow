@@ -206,7 +206,11 @@ async function onDrop(event) {
           </section>
         </main>
 
-        <AppFooter v-if="activeTool !== 'speedrun'" @open-legal="legalOpen = true" />
+        <AppFooter
+          v-if="activeTool !== 'speedrun'"
+          @open-legal="legalOpen = true"
+          @open-editor="activeTool = 'editor'"
+        />
       </div>
 
       <LegalModal v-model:show="legalOpen" />
@@ -336,8 +340,9 @@ async function onDrop(event) {
 }
 
 .editor-pane {
-  padding: 14px 20px 0;
+  padding: 14px 20px;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .silksong-pane {
@@ -404,7 +409,7 @@ async function onDrop(event) {
   }
 
   .editor-pane {
-    padding: 10px 12px 0;
+    padding: 10px 12px;
   }
 
   .silksong-pane {
