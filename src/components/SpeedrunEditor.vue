@@ -406,6 +406,13 @@ function applyStepColor(color) {
   pushHistory()
 }
 
+const tipsText = computed({
+  get: () => selectedStep.value?.tips?.join('\n') || '',
+  set: (value) => {
+    if (selectedStep.value) selectedStep.value.tips = value.split('\n')
+  },
+})
+
 function setTips(event) {
   if (!selectedStep.value) return
   selectedStep.value.tips = event.target.value.split('\n').map((line) => line.trim()).filter(Boolean)
@@ -1274,7 +1281,7 @@ function selectStep(stepId) {
             </div>
             <label class="custom-color">自定义<input v-model="selectedStep.color" type="color" @change="pushHistory" /></label>
           </div>
-          <label>说明<textarea :value="selectedStep.tips.join('\n')" rows="4" @input="setTips" @change="pushHistory" /></label>
+          <label>说明<textarea v-model="tipsText" rows="4" @keydown.stop @change="pushHistory" /></label>
           <button type="button" class="delete-step" @click="deleteSelectedStep">删除此步骤</button>
           <div v-if="stepGroup" class="group-editor">
             <label>聚合标题<input v-model="stepGroup.title" @change="pushHistory" /></label>
@@ -1402,7 +1409,7 @@ function selectStep(stepId) {
               <h3>{{ selectedStep.title }}</h3>
               <p v-if="selectedStepRoutes.length" class="popover-route">{{ selectedStepRoutes.join(' / ') }}</p>
               <ul>
-                <li v-for="tip in selectedStep.tips" :key="tip">{{ tip }}</li>
+                <li v-for="tip in selectedStep.tips.filter(Boolean)" :key="tip">{{ tip }}</li>
               </ul>
             </div>
 
