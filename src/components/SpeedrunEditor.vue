@@ -98,7 +98,7 @@ function onPanDown(event) {
       }
     })
 
-    if (nodeHit && nodeDistance <= 8 && nodeDistance <= handleDistance) {
+    if (nodeHit && nodeDistance <= 16 && nodeDistance <= handleDistance) {
       startNodeDrag(nodeHit, event)
       return
     }
@@ -1421,7 +1421,7 @@ function selectStep(stepId) {
               @contextmenu.stop.prevent="openHandleMenu($event, index)"
             />
           </template>
-          <template v-if="editMode">
+          <template v-if="false">
             <button
               v-for="item in virtualPoints"
               :key="`virtual-${item.index}`"
