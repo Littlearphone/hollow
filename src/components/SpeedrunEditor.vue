@@ -1299,18 +1299,7 @@ function selectStep(stepId) {
           </div>
           <label>说明<textarea v-model="tipsText" rows="4" @keydown.stop @change="pushHistory" /></label>
           <button type="button" class="delete-step" @click="deleteSelectedStep">删除此步骤</button>
-          <div v-if="stepGroup" class="group-editor">
-            <label>聚合标题<input v-model="stepGroup.title" @change="pushHistory" /></label>
-            <button type="button" @click="removeFromGroup">移出聚合</button>
-          </div>
-          <div v-else class="group-editor">
-            <select v-model="groupSelect">
-              <option value="" disabled>加入已有聚合</option>
-              <option v-for="group in availableGroups" :key="group.id" :value="group.id">{{ group.title }}</option>
-            </select>
-            <button type="button" :disabled="!groupSelect" @click="addToGroup(groupSelect)">加入</button>
-            <button type="button" @click="createGroup">新建聚合</button>
-          </div>
+
         </div>
 
         <div ref="stageRef" class="speedrun-map-stage" :class="{ 'is-editing': editMode }" @wheel.prevent="onWheel" @click="onStageClick"
