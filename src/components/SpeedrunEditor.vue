@@ -975,6 +975,22 @@ function stepClass(step) {
   return `is-${step.type}`
 }
 
+function readableTextColor(hex) {
+  const value = String(hex || '').replace('#', '')
+  if (value.length !== 6) return '#fff'
+  const r = parseInt(value.slice(0, 2), 16)
+  const g = parseInt(value.slice(2, 4), 16)
+  const b = parseInt(value.slice(4, 6), 16)
+  return (r * 299 + g * 587 + b * 114) / 1000 > 165 ? '#1e293b' : '#fff'
+}
+
+function stepBadgeStyle(step) {
+  return {
+    background: step.color || '#2563eb',
+    color: readableTextColor(step.color),
+  }
+}
+
 function nodeStyle(step) {
   return {
     left: `${offset.x + (step.point[0] / SILKSONG_MAP_WIDTH) * stageSize.width * scale.value}px`,
@@ -1456,7 +1472,7 @@ function selectStep(stepId) {
             @pointerdown="beginStepDrag(index, $event)"
             @click="handleStepRowClick(step.id)"
           >
-            <span class="step-number">{{ step.index + 1 }}</span>
+            <span class="step-number" :style="stepBadgeStyle(step)">{{ step.index + 1 }}</span>
             <span class="step-copy"><strong>{{ step.title }}</strong></span>
           </button>
         </div>
