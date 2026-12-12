@@ -43,6 +43,8 @@ const historyIndex = ref(-1)
 const groupSelect = ref('')
 const contextMenu = ref(null)
 let panMoved = false
+let clickInsertTimer = null
+let suppressLineClick = false
 let suppressNodeClick = false
 
 const FIXED_GROUPS = [
@@ -141,7 +143,27 @@ function eventToMap(event) {
 function onStageClick(event) {
   if (!editMode.value) return
   if (event.target.closest('.route-node, .route-popover, .edit-handle, .speedrun-legend, .custom-hit')) return
-  panMoved = false
+  if (suppressLineClick) {
+    suppressLineClick = false
+    return
+  }
+  if (event.detail > 1) {
+    if (clickInsertTimer) clearTimeout(clickInsertTimer)
+    clickInsertTimer = null
+    return
+  }
+  const point = eventToMap(event)
+  const info = nearestPathInfo(point)
+  const threshold = 24 / (scale.value * Math.max(1, stageSize.width) / SILKSONG_MAP_WIDTH)
+  if (!info || info.distance >= threshold) return
+  if (clickInsertTimer) clearTimeout(clickInsertTimer)
+  clickInsertTimer = setTimeout(() => {
+    clickInsertTimer = null
+    if (!editMode.value) return
+    const index = insertPathAt(point)
+    selectedDrawIndex.value = index
+    pushHistory()
+  }, 220)
 }
 
 function insertPathAt(point) {
@@ -222,6 +244,7 @@ function beginMapDraw(event) {
     const point = eventToMap(moveEvent)
     if (Math.hypot(point[0] - start[0], point[1] - start[1]) < 5) return
     started = true
+    suppressLineClick = true
     startLineDrag(moveEvent)
   }
   const up = () => {
