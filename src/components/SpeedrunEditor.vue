@@ -1254,7 +1254,7 @@ function selectStep(stepId) {
       <div class="speedrun-map-card">
         <div class="map-legend">
           <span class="legend-flow"><i />路线</span>
-          <span><i class="legend-station-dot" />休整</span>
+          <span class="legend-step"><i class="legend-step-dot" />步骤</span>
 
 
           <button v-if="isDev" type="button" class="map-reset" @click="toggleEdit">{{ editMode ? '退出编辑' : '编辑' }}</button>
@@ -2115,6 +2115,19 @@ function selectStep(stepId) {
 
 @keyframes legend-flow {
   to { transform: translateX(8px); }
+}
+
+.legend-step-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: conic-gradient(#2563eb 0 25%, #c2410c 25% 45%, #b7791f 45% 65%, #7c3aed 65% 82%, #be123c 82% 100%);
+  box-sizing: border-box;
+  vertical-align: middle;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 55%);
 }
 
 .legend-group-dot {
