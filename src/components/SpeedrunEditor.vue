@@ -27,6 +27,8 @@ const drawPoints = ref([])
 const dragIndex = ref(-1)
 const selectedDrawIndex = ref(-1)
 const draftStepId = ref(null)
+const draggedStepId = ref(null)
+const dragOverStepId = ref(null)
 const STEP_COLOR_PRESETS = [
   { label: '起点', color: '#2563eb' },
   { label: 'Boss', color: '#c2410c' },
@@ -658,11 +660,118 @@ function pathArcForPoint(point) {
 const orderedSteps = computed(() => {
   const steps = editorRoute.value?.steps || []
   if (steps.length < 2) return steps
+  if (editorRoute.value?.manualOrder) return steps
   return steps
     .map((step, originalIndex) => ({ step, originalIndex, arc: pathArcForPoint(step.point) }))
     .sort((a, b) => a.arc - b.arc || a.originalIndex - b.originalIndex)
     .map((entry) => entry.step)
 })
+
+let stepDragState = null
+let suppressStepClick = false
+
+function handleStepRowClick(stepId) {
+  if (suppressStepClick) {
+    suppressStepClick = false
+    return
+  }
+  selectStep(stepId)
+}
+
+function beginStepDrag(index, event) {
+  if (!editMode.value || event.button !== 0) return
+  const step = activeStepList.value[index]
+  if (!step) return
+  const startY = event.clientY
+  const id = step.id
+  let moved = false
+  const move = (moveEvent) => {
+    if (!moved && Math.abs(moveEvent.clientY - startY) > 5) {
+      moved = true
+      draggedStepId.value = id
+    }
+    if (!moved) return
+    const row = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY)?.closest('.step-row')
+    dragOverStepId.value = row?.getAttribute('data-step-id') || null
+  }
+  const up = (upEvent) => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+    if (moved) {
+      const row = document.elementFromPoint(upEvent.clientX, upEvent.clientY)?.closest('.step-row')
+      const targetId = row?.getAttribute('data-step-id')
+      if (targetId && targetId !== id) {
+        const rect = row.getBoundingClientRect()
+        reorderStep(id, targetId, upEvent.clientY > rect.top + rect.height / 2)
+      }
+      suppressStepClick = true
+      setTimeout(() => { suppressStepClick = false }, 0)
+    }
+    draggedStepId.value = null
+    dragOverStepId.value = null
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+}
+
+function reorderStep(draggedId, targetId, after = false) {
+  if (!editorRoute.value) return
+  const ids = orderedSteps.value.map((step) => step.id)
+  const from = ids.indexOf(draggedId)
+  if (from < 0) return
+  ids.splice(from, 1)
+  let insertAt = ids.indexOf(targetId)
+  if (insertAt < 0) return
+  if (after) insertAt += 1
+  ids.splice(insertAt, 0, draggedId)
+  const byId = new Map(editorRoute.value.steps.map((step) => [step.id, step]))
+  editorRoute.value.steps = ids.map((stepId) => byId.get(stepId)).filter(Boolean)
+  editorRoute.value.manualOrder = true
+  pushHistory()
+}
+
+function startStepReorder(index, event) {
+  const step = activeStepList.value[index]
+  if (!step || !editMode.value) return
+  draggedStepId.value = step.id
+  event.dataTransfer?.setData('text/plain', step.id)
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+}
+
+function dropStep(targetIndex, event) {
+  if (!editMode.value || !editorRoute.value || !draggedStepId.value) return
+  const list = activeStepList.value
+  const target = list[targetIndex]
+  if (!target) return
+  const rect = event.currentTarget.getBoundingClientRect()
+  const after = event.clientY > rect.top + rect.height / 2
+  const ids = list.map((step) => step.id)
+  const from = ids.indexOf(draggedStepId.value)
+  if (from < 0) return
+  ids.splice(from, 1)
+  let insertAt = ids.indexOf(target.id)
+  if (insertAt < 0) return
+  if (after) insertAt += 1
+  ids.splice(insertAt, 0, draggedStepId.value)
+  const byId = new Map(editorRoute.value.steps.map((step) => [step.id, step]))
+  editorRoute.value.steps = ids.map((id) => byId.get(id)).filter(Boolean)
+  editorRoute.value.manualOrder = true
+  dragOverStepId.value = null
+  pushHistory()
+}
+
+function sortStepsByPath() {
+  if (!editorRoute.value) return
+  const sorted = [...editorRoute.value.steps].sort((a, b) => pathArcForPoint(a.point) - pathArcForPoint(b.point))
+  editorRoute.value.steps = sorted
+  editorRoute.value.manualOrder = false
+  pushHistory()
+}
+
+function endStepReorder() {
+  draggedStepId.value = null
+  dragOverStepId.value = null
+}
 
 const nodes = computed(() => {
   if (editorRoute.value) {
@@ -1138,6 +1247,7 @@ function selectStep(stepId) {
           <div class="draw-actions">
             <button type="button" :disabled="historyIndex <= 0" @click="undoHistory">后退</button>
             <button type="button" :disabled="historyIndex >= history.length - 1" @click="redoHistory">前进</button>
+            <button type="button" title="按线路位置重排步骤" @click="sortStepsByPath">按线路排序</button>
             <button type="button" @click="saveDraw">保存</button>
             <b v-if="drawSaved">{{ drawSaved }}</b>
           </div>
@@ -1330,12 +1440,14 @@ function selectStep(stepId) {
       <aside class="speedrun-side">
         <div class="step-list">
           <button
-            v-for="step in activeStepList"
+            v-for="(step, index) in activeStepList"
             :key="step.id"
             type="button"
             class="step-row"
-            :class="[stepClass(step), { 'is-selected': selectedStepId === step.id }]"
-            @click="selectStep(step.id)"
+            :class="[stepClass(step), { 'is-selected': selectedStepId === step.id, 'is-dragging': draggedStepId === step.id, 'is-drag-over': dragOverStepId === step.id }]"
+            :data-step-id="step.id"
+            @pointerdown="beginStepDrag(index, $event)"
+            @click="handleStepRowClick(step.id)"
           >
             <span class="step-number">{{ step.index + 1 }}</span>
             <span class="step-copy"><strong>{{ step.title }}</strong></span>
@@ -2448,6 +2560,18 @@ function selectStep(stepId) {
     border-radius: 999px;
     background: #cbd5e1;
   }
+}
+
+.step-row[draggable="true"] {
+  cursor: grab;
+}
+
+.step-row.is-dragging {
+  opacity: 0.45;
+}
+
+.step-row.is-drag-over {
+  box-shadow: inset 3px 0 0 #2563eb;
 }
 
 .step-row {
