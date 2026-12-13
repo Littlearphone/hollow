@@ -328,11 +328,6 @@ function onEditorKey(event) {
     contextMenu.value = null
     return
   }
-  if (mod && (key === 'y' || code === 'KeyY')) {
-    event.preventDefault()
-    redoHistory()
-    return
-  }
   if (typing) return
   if (event.altKey && event.key === 'ArrowLeft') {
     event.preventDefault()
@@ -355,6 +350,17 @@ function onEditorKey(event) {
       event.preventDefault()
       deleteDrawPoint()
     }
+  }
+}
+
+function onEditorKeyUp(event) {
+  if (!editMode.value) return
+  const mod = event.ctrlKey || event.metaKey
+  const key = String(event.key || '').toLowerCase()
+  const code = String(event.code || '')
+  if (mod && !event.shiftKey && (key === 'y' || code === 'KeyY')) {
+    event.preventDefault()
+    redoHistory()
   }
 }
 
@@ -619,6 +625,7 @@ onMounted(() => {
   })
   resizeObserver.observe(stageRef.value)
   window.addEventListener('keydown', onEditorKey, true)
+  window.addEventListener('keyup', onEditorKeyUp, true)
   window.addEventListener('click', closeContextMenu)
   if (import.meta.env.DEV) {
     fetch(`${import.meta.env.BASE_URL}api/speedrun-route`)
@@ -635,6 +642,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   window.removeEventListener('keydown', onEditorKey, true)
+  window.removeEventListener('keyup', onEditorKeyUp, true)
   window.removeEventListener('click', closeContextMenu)
 })
 
