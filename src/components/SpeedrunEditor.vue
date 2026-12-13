@@ -334,6 +334,16 @@ function onEditorKey(event) {
     return
   }
   if (typing) return
+  if (event.altKey && event.key === 'ArrowLeft') {
+    event.preventDefault()
+    undoHistory()
+    return
+  }
+  if (event.altKey && event.key === 'ArrowRight') {
+    event.preventDefault()
+    redoHistory()
+    return
+  }
   if (mod && (key === 'z' || code === 'KeyZ')) {
     event.preventDefault()
     if (event.shiftKey) redoHistory()
