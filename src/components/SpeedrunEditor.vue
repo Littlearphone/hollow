@@ -609,6 +609,10 @@ const activeRoutes = computed(() =>
   SPEEDRUN_ROUTES.filter((route) => selectedRouteIds.value.includes(route.id)),
 )
 
+function routeStepCount(route) {
+  return editorData.value.routes?.[route.id]?.steps?.length ?? route.steps.length
+}
+
 const primaryRoute = computed(() => activeRoutes.value[0] || null)
 
 const currentRouteId = computed(() => primaryRoute.value?.id || 'mist')
@@ -1276,7 +1280,7 @@ function selectStep(stepId) {
           @click="toggleRoute(route.id)"
         >
           {{ route.name }}
-          <span class="route-count">{{ route.steps.length }}</span>
+          <span class="route-count">{{ routeStepCount(route) }}</span>
         </button>
       </div>
     </div>
