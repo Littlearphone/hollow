@@ -328,6 +328,11 @@ function onEditorKey(event) {
     contextMenu.value = null
     return
   }
+  if (event.altKey && !mod && (key === 'y' || code === 'KeyY')) {
+    event.preventDefault()
+    redoHistory()
+    return
+  }
   if (typing) return
   if (event.altKey && event.key === 'ArrowLeft') {
     event.preventDefault()
