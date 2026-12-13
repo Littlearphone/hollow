@@ -314,6 +314,7 @@ function onEditorKey(event) {
   const typing = target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
   const mod = event.ctrlKey || event.metaKey
   const key = String(event.key || '').toLowerCase()
+  const code = String(event.code || '')
   if (mod && key === 's') {
     if (editMode.value) {
       event.preventDefault()
@@ -327,13 +328,13 @@ function onEditorKey(event) {
     contextMenu.value = null
     return
   }
-  if (mod && key === 'y') {
+  if (mod && (key === 'y' || code === 'KeyY')) {
     event.preventDefault()
     redoHistory()
     return
   }
   if (typing) return
-  if (mod && key === 'z') {
+  if (mod && (key === 'z' || code === 'KeyZ')) {
     event.preventDefault()
     if (event.shiftKey) redoHistory()
     else undoHistory()
@@ -607,7 +608,7 @@ onMounted(() => {
     stageSize.height = entry.contentRect.height
   })
   resizeObserver.observe(stageRef.value)
-  window.addEventListener('keydown', onEditorKey)
+  window.addEventListener('keydown', onEditorKey, true)
   window.addEventListener('click', closeContextMenu)
   if (import.meta.env.DEV) {
     fetch(`${import.meta.env.BASE_URL}api/speedrun-route`)
@@ -623,7 +624,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
-  window.removeEventListener('keydown', onEditorKey)
+  window.removeEventListener('keydown', onEditorKey, true)
   window.removeEventListener('click', closeContextMenu)
 })
 
