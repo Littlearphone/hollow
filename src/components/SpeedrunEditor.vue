@@ -310,6 +310,8 @@ function deleteDrawPoint() {
 }
 
 function onEditorKey(event) {
+  const target = event.target
+  if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
   if (!editMode.value) return
   if (event.key === 'Escape') {
     closePointEditor()
