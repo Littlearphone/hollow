@@ -57,7 +57,7 @@ const stageSize = reactive({ width: 0, height: 0 })
 const offset = reactive({ x: 0, y: 0 })
 const scale = ref(1)
 const MIN_SCALE = 0.6
-const MAX_SCALE = 8
+const MAX_SCALE = 16
 let panState = null
 
 const MAP_ASPECT = SILKSONG_MAP_WIDTH / SILKSONG_MAP_HEIGHT
@@ -1347,12 +1347,11 @@ function selectStep(stepId) {
         </div>
 
         <div v-if="editMode" class="draw-panel">
-          <div class="draw-hint">单击步骤编辑 · 双击地图加步骤 · 拖点移动 · Ctrl+Z 后退 · Ctrl+Shift+Z 前进 · Ctrl+S 保存</div>
           <div class="draw-actions">
-            <button type="button" :disabled="historyIndex <= 0" @click="undoHistory">后退</button>
-            <button type="button" :disabled="historyIndex >= history.length - 1" @click="redoHistory">前进</button>
+            <button type="button" title="后退 (Ctrl+Z)" :disabled="historyIndex <= 0" @click="undoHistory">后退</button>
+            <button type="button" title="前进 (Ctrl+Shift+Z)" :disabled="historyIndex >= history.length - 1" @click="redoHistory">前进</button>
             <button type="button" title="按线路位置重排步骤" @click="sortStepsByPath">按线路排序</button>
-            <button type="button" @click="saveDraw">保存</button>
+            <button type="button" title="保存 (Ctrl+S)" @click="saveDraw">保存</button>
             <b v-if="drawSaved">{{ drawSaved }}</b>
           </div>
         </div>
