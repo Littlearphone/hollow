@@ -327,16 +327,16 @@ function onEditorKey(event) {
     contextMenu.value = null
     return
   }
+  if (mod && key === 'y') {
+    event.preventDefault()
+    redoHistory()
+    return
+  }
   if (typing) return
   if (mod && key === 'z') {
     event.preventDefault()
     if (event.shiftKey) redoHistory()
     else undoHistory()
-    return
-  }
-  if (mod && key === 'y') {
-    event.preventDefault()
-    redoHistory()
     return
   }
   if (event.key === 'Delete' || event.key === 'Backspace') {
