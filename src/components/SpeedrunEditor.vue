@@ -1347,7 +1347,7 @@ function selectStep(stepId) {
         </div>
 
         <div v-if="editMode" class="draw-panel">
-          <div class="draw-hint">单击步骤编辑 · 双击地图加步骤 · 拖点移动 · Ctrl+Z/Y 后退前进 · Ctrl+S 保存</div>
+          <div class="draw-hint">单击步骤编辑 · 双击地图加步骤 · 拖点移动 · Ctrl+Z 后退 · Ctrl+Shift+Z 前进 · Ctrl+S 保存</div>
           <div class="draw-actions">
             <button type="button" :disabled="historyIndex <= 0" @click="undoHistory">后退</button>
             <button type="button" :disabled="historyIndex >= history.length - 1" @click="redoHistory">前进</button>
